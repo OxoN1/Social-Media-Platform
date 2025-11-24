@@ -1,42 +1,51 @@
+/* Sayfayı ortalamak için */
 #root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 50px;
+}
+
+/* Ana kutunun tasarımı */
+.ana-kutu {
+  background-color: #2c2c2c; /* Koyu gri arka plan */
+  padding: 40px;
+  border-radius: 15px; /* Köşeleri yuvarlat */
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5); /* Gölge ekle */
+  width: 300px;
   text-align: center;
+  color: white;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+/* Form elemanları arasındaki boşluk */
+.form-elemani {
+  margin-bottom: 15px;
+  text-align: left;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* Input alanlarının tasarımı */
+input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border-radius: 5px;
+  border: none;
+  box-sizing: border-box; /* Taşmayı engelle */
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+/* Buton tasarımı */
+.giris-butonu {
+  background-color: #646cff; /* Mor renk */
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  width: 100%;
+  font-weight: bold;
+  margin-top: 10px;
 }
 
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
+.giris-butonu:hover {
+  background-color: #535bf2; /* Üzerine gelince renk değişsin */
 }
