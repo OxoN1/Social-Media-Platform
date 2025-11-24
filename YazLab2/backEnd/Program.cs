@@ -10,9 +10,9 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactIzni", policy =>
     {
-        policy.AllowAnyOrigin()  // Kim gelirse gelsin kabul et
-              .AllowAnyMethod()  // Her türlü isteğe izin ver
-              .AllowAnyHeader();
+        policy.AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader();
     });
 });
 
@@ -28,7 +28,17 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 // --- İZNİ AKTİF ET ---
-app.UseCors("ReactIzni"); // Yukarıda tanımladığımız izni uygula
+app.UseCors("ReactIzni");
 app.MapControllers();
+
+try 
+{
+    Database.Baslat(); 
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"--> Veritabanı hatası: {ex.Message}");
+}
+
 
 app.Run();
