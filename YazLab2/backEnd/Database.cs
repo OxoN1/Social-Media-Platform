@@ -5,7 +5,7 @@ public static class Database
     {
         // 1. Önce veritabanı OLMADAN sunucuya bağlan (Veritabanını yaratmak için)
         // Dikkat: Burada 'Database=...' kısmı YOK! Sadece Server, User, Pass var.
-        string sunucuBaglantisi = "Server=localhost;Uid=root;Pwd=1234;"; 
+        string sunucuBaglantisi = "Server=localhost;Uid=root;Pwd=freddyk123;"; 
         
         using (var baglanti = new MySqlConnection(sunucuBaglantisi))
         {
@@ -26,7 +26,9 @@ public static class Database
                     KullaniciAdi VARCHAR(50) NOT NULL,
                     Sifre VARCHAR(100) NOT NULL,
                     Email VARCHAR(100) NOT NULL UNIQUE,
-                    DogrulamaKodu VARCHAR(6) 
+                    DogrulamaKodu VARCHAR(6),
+                    DogumTarihi DATE,
+                    ProfilResmi MEDIUMBLOB
                 );
                 CREATE TABLE IF NOT EXISTS Gonderi (
                     Id INT PRIMARY KEY AUTO_INCREMENT,

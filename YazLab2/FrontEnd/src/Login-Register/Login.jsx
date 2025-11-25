@@ -1,19 +1,17 @@
 import { useState } from 'react'
 import './App.css' 
-import { Link } from 'react-router-dom' // Kayıt sayfasına yönlendirme için
+import { Link, useNavigate } from 'react-router-dom' // Kayıt sayfasına yönlendirme için
 
-// 2. FONKSİYON ADI BÜYÜK HARFLE BAŞLAMALI (Login)
 function Login() {
   const [email, setEmail] = useState("")
   const [sifre, setSifre] = useState("")
+  const navigate = useNavigate()
 
   const girisYap = async () => {
     const veri = {
       email: email,
       password: sifre
     };
-
-    console.log("İstek gönderiliyor...", veri);
 
     try {
       const adres = 'http://localhost:5000/api/auth/login';
@@ -27,15 +25,26 @@ function Login() {
       });
 
       if (cevap.ok) {
-        alert("BAŞARDIN! Giriş Başarılı 🎉");
-        // Başarılı olursa ne olacağını buraya yazabilirsin
+        const data = await cevap.json();
+
+        // Sunucudan dönen kullanıcı objesini al
+        const kullanici = data.kullanici || data.user || {};
+
+        // Email'i güvenli şekilde sakla (sadece email saklanacak)
+        const userEmail = kullanici.email || kullanici.Email || email;
+        localStorage.setItem('userEmail', userEmail);
+
+        // Username saklamıyoruz burada — Home sayfası / Profile bileşeni email üzerinden veriyi çekecek
+        alert("Giriş Başarılı 🎉");
+        navigate('/home')
       } else {
-        alert("HATA: Kullanıcı adı veya şifre yanlış!");
+        const err = await cevap.json().catch(()=>null);
+        alert("HATA: " + (err?.mesaj || "Kullanıcı adı veya şifre yanlış!"));
       }
 
     } catch (error) {
-      console.error("Hata detayı:", error);
-      alert("SUNUCUYA BAĞLANILAMADI! C# projesi çalışıyor mu?");
+      console.error(error);
+      alert("SUNUCUYA BAĞLANILAMADI!");
     }
   }
 

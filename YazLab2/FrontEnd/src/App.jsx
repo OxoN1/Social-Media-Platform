@@ -3,6 +3,8 @@ import Login from "./Login-Register/Login";
 import Register from "./Login-Register/Register";
 import ForgotPassword from "./Login-Register/forgot_password";
 import ForgotPasswordReset from "./Login-Register/forgot_password_reset";
+import Home from "./Home/Home";
+import Profile from "./Profile/Profile";
 
 function App() {
   return (
@@ -11,6 +13,8 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot_password" element={<ForgotPassword />} />
       <Route path="/forgot-password/reset" element={<ForgotPasswordReset />} />
+      <Route path="/home" element={<Home />} />
+      <Route path="/profile" element={<Profile />} />
     </Routes>
   );
 }

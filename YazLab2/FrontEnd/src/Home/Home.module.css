@@ -1,0 +1,112 @@
+﻿:root {
+  --bg: #ffffff;
+  --muted: #666666;
+  --accent: #0a84ff;
+  --border: rgba(0,0,0,0.06);
+  --avatar-bg: #cfcfcf;
+  --profile-bg: #2f2f2f; /* koyu gri */
+  --profile-hover: #3a3a3a; /* hover için biraz daha açık koyu gri */
+  --profile-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+/* floatingProfile: header kaldırıldığı için profil + çıkış butonu sabit yerleştirildi */
+.floatingProfile {
+  position: fixed;
+  right: 20px;
+  top: 15px; /* "biraz aşağıda" görünmesi için top değeri */
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+}
+
+/* Profil öğesi — oval buton / kart görünümü */
+.profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-decoration: none;
+
+  background: var(--profile-bg);
+  color: #ffffff; /* koyu zeminde okunaklı olsun */
+  border: 1px solid rgba(255,255,255,0.06); /* hafif açık sınır */
+  padding: 6px 10px;
+  border-radius: 999px; /* oval */
+  box-shadow: var(--profile-shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+/* Hover efektleri */
+.profile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+  background-color: var(--profile-hover);
+}
+
+/* Avatar */
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #ffffff;
+  overflow: hidden;
+  flex: 0 0 36px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Profil adı (mobilde gizlenir) */
+.profileName {
+  font-size: 0.9rem;
+  color: #e6e6e6; /* koyu fonda okunaklı renk */
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
+}
+
+/* Çıkış butonu */
+.logoutBtn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--profile-bg);
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+/* Ana içerik: header kaldırıldığı için üst boşluğu küçülttük */
+.main {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+  padding-top: 24px; /* eski header boşluğu azaltıldı */
+  min-height: calc(100vh - 24px);
+  background: transparent;
+}
+
+/* Diğer yardımcı sınıflar (isteğe bağlı) */
+.card {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+  box-shadow: none;
+  width: 100%;
+}
