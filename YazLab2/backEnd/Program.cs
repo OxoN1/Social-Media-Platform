@@ -1,4 +1,7 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿
+
+
+var builder = WebApplication.CreateBuilder(args);
 
 // Gerekli servisler
 builder.Services.AddControllers();
@@ -18,7 +21,6 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Geliştirme modunda arayüz göster
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -33,7 +35,13 @@ app.MapControllers();
 
 try 
 {
-    Database.Baslat(); 
+    // 1. appsettings.json dosyasından bağlantı bilgisini okuyoruz
+    // (Böylece DbKurulum içinde elle şifre yazmana gerek kalmaz)
+    string connString = builder.Configuration.GetConnectionString("MyConnection");
+
+    // 2. Sınıf ismini 'Database' yerine 'DbKurulum' yaptık
+    // ve okuduğumuz şifreyi ona gönderdik.
+    Database.Baslat(connString);
 }
 catch (Exception ex)
 {

@@ -1,88 +1,191 @@
-﻿import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from './Home.module.css'
 
 function Home() {
   const navigate = useNavigate()
+  
   const [username, setUsername] = useState(null)
   const [avatarBase64, setAvatarBase64] = useState(null)
   const [loading, setLoading] = useState(true)
+  
+  const [filmler, setFilmler] = useState([])
+  const [aramaMetni, setAramaMetni] = useState("")
+  const [oneriler, setOneriler] = useState([]) // ÖNERİ STATE'İ
 
-  // Sadece email localStorage'da saklı olmalı (login ekranı)
+  const searchRef = useRef(null)
+  const isSelection = useRef(false)
+
   const email = localStorage.getItem('userEmail') || null
 
+  // --- PROFİL ÇEKME ---
   useEffect(() => {
-    if (!email) {
-      // Giriş yapılmamışsa giriş sayfasına yönlendir
-      navigate('/')
-      return
-    }
-
-    // Her açılışta direkt backend'den kullanıcı profili verilerini çek
+    if (!email) { navigate('/'); return }
     const fetchProfile = async () => {
       setLoading(true)
       try {
         const res = await fetch(`http://localhost:5000/api/auth/profile?email=${encodeURIComponent(email)}`)
-        if (!res.ok) {
-          console.warn('Profil isteği başarısız', res.status)
-          setUsername(null)
-          setAvatarBase64(null)
-          return
-        }
+        if (!res.ok) { setUsername(null); setAvatarBase64(null); return }
         const data = await res.json()
         const raw = data.kullanici || data || {}
 
-        // Backend alan isimleri farklı gelebilir, her iki formata da bak
-        const serverUsername = raw.kullaniciAdi || raw.KullaniciAdi || raw.username || raw.Username || null
-        const profilResmi = raw.ProfilResmiBase64 || raw.profilResmiBase64 || raw.profilResmi || null
-
-        setUsername(serverUsername)
-        setAvatarBase64(profilResmi) // null veya base64 string
-      } catch (err) {
-        console.error('Profil çekme hatası:', err)
-        setUsername(null)
-        setAvatarBase64(null)
-      } finally {
-        setLoading(false)
-      }
+        // İsim ve Resim Eşleştirme
+        setUsername(raw.KullaniciAdi || raw.kullaniciAdi || raw.username || "Kullanıcı")
+        setAvatarBase64(raw.ProfilResmiBase64 || raw.profilResmiBase64 || raw.ProfilResmi || null)
+      } catch (err) { console.error(err) } 
+      finally { setLoading(false) }
     }
-
     fetchProfile()
   }, [email, navigate])
 
+  // --- DIŞARI TIKLAMA ---
+  useEffect(() => {
+    const disariTiklandi = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setOneriler([]);
+      }
+    };
+    document.addEventListener("mousedown", disariTiklandi);
+    return () => document.removeEventListener("mousedown", disariTiklandi);
+  }, []);
+
+  // --- CANLI ARAMA (ÖNERİLER) ---
+  useEffect(() => {
+    if (isSelection.current) { isSelection.current = false; return; }
+    
+    if (aramaMetni.length < 2) {
+        setOneriler([]);
+        return;
+    }
+
+    const gecikme = setTimeout(async () => {
+        try {
+            const cevap = await fetch(`http://localhost:5000/api/movies/ara?sorgu=${aramaMetni}`);
+            const veri = await cevap.json();
+            // İlk 5 sonucu öneriye koy
+            setOneriler(veri.results ? veri.results.slice(0, 5) : []);
+        } catch (err) { console.error(err); }
+    }, 500);
+
+    return () => clearTimeout(gecikme);
+  }, [aramaMetni]);
+
+  // --- ANA ARAMA ---
+  const filmAra = async (e) => {
+    if(e) e.preventDefault(); 
+    if(!aramaMetni.trim()) { alert("Lütfen bir film adı yazın!"); return; }
+    setOneriler([]); // Kutuyu kapat
+
+    try {
+        const cevap = await fetch(`http://localhost:5000/api/movies/ara?sorgu=${aramaMetni}`);
+        const veri = await cevap.json();
+        setFilmler(veri.results || []);
+    } catch (err) { console.error(err); }
+  };
+
+  // --- ÖNERİ SEÇME ---
+  const oneriSec = (film) => {
+      isSelection.current = true; // Seçim bayrağını kaldır
+      setAramaMetni(film.title);
+      setFilmler([film]); // Ana listeye filmi koy
+      setOneriler([]); // Kutuyu kapat
+  }
+
   const cikisYap = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('userEmail')
-    localStorage.removeItem('username')
-    navigate('/')
+    localStorage.removeItem('token'); localStorage.removeItem('userEmail');
+    navigate('/');
   }
 
   const displayName = username || email || 'Kullanıcı'
 
   return (
-    <div>
+    <div className={styles.pageWrapper}>
+      
+      {/* PROFİL */}
       <div className={styles.floatingProfile}>
-        <div
-          className={styles.profile}
-          onClick={() => navigate('/profile')}
-          title="Profile Git"
-        >
+        <div className={styles.profile} onClick={() => navigate('/profile')}>
           <div className={styles.avatar}>
-            {avatarBase64
-              ? <img src={`data:image/png;base64,${avatarBase64}`} alt="Profil" />
-              : (displayName.charAt(0).toUpperCase())
+            {avatarBase64 ? 
+              <img src={`data:image/png;base64,${avatarBase64}`} alt="Profil" /> : 
+              <span style={{color:"white", fontWeight:"bold"}}>{displayName.charAt(0).toUpperCase()}</span>
             }
           </div>
-          <div className={styles.profileName}>
-            {loading ? 'Yükleniyor...' : displayName}
-          </div>
+          <div className={styles.profileName}>{displayName}</div>
         </div>
-
         <button className={styles.logoutBtn} onClick={cikisYap}>Çıkış</button>
       </div>
 
       <main className={styles.main}>
-        {/* Ana içerik buraya gelecek */}
+        
+        <div className={styles.searchContainer}>
+            <div className={styles.headerTitle}>
+                <h1>Sinema Dünyası</h1>
+            </div>
+
+            {/* ARAMA GRUBU */}
+            <div className={styles.searchGroup} ref={searchRef}>
+                <form onSubmit={filmAra} className={styles.searchBox}>
+                    <input 
+                        type="text" 
+                        autoComplete="off" 
+                        placeholder="Hangi filmi arıyorsunuz?" 
+                        value={aramaMetni}
+                        onChange={(e) => setAramaMetni(e.target.value)}
+                    />
+                    <button type="submit" title="Ara">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </button>
+                </form>
+
+                {/* ÖNERİ KUTUSU */}
+                {oneriler.length > 0 && (
+                    <div className={styles.suggestionsBox}>
+                        {oneriler.map((film) => (
+                            <div key={film.id} className={styles.suggestionItem} onClick={() => oneriSec(film)}>
+                                <img 
+                                    src={film.poster_path ? `https://image.tmdb.org/t/p/w92${film.poster_path}` : "https://via.placeholder.com/40x60"} 
+                                    alt={film.title} 
+                                    className={styles.suggestionImg}
+                                />
+                                <div className={styles.suggestionInfo}>
+                                    <span className={styles.suggestionTitle}>{film.title}</span>
+                                    <span className={styles.suggestionYear}>
+                                        {film.release_date ? film.release_date.split('-')[0] : ""} 
+                                        {film.vote_average ? ` • ${film.vote_average.toFixed(1)}` : ""}
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+
+        {/* FİLMLER */}
+        <div className={styles.filmGrid}>
+            {filmler.length > 0 ? (
+                filmler.map((film) => (
+                    <div key={film.id} className={styles.filmCard}>
+                        <img 
+                            src={film.poster_path ? `https://image.tmdb.org/t/p/w500${film.poster_path}` : "https://via.placeholder.com/200x300?text=Resim+Yok"} 
+                            alt={film.title} 
+                        />
+                        <div className={styles.filmInfo}>
+                            <h3>{film.title}</h3>
+                            <span className={`${styles.puan} ${film.vote_average >= 7 ? styles.iyi : styles.orta}`}>
+                                {film.vote_average ? film.vote_average.toFixed(1) : "-"}
+                            </span>
+                        </div>
+                    </div>
+                ))
+            ) : (
+                <div style={{marginTop:"100px", textAlign:"center", color:"#666"}}>
+                    <h3>Film Ara</h3>
+                    <p>Yazmaya başlayın...</p>
+                </div>
+            )}
+        </div>
+
       </main>
     </div>
   )

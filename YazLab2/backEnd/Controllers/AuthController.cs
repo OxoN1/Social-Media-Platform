@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
-using System.Text.Json; // ekle: dosya başına
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using System.Text.Json; 
+using Microsoft.Extensions.Configuration;
 
 namespace YazLab2.Controllers
 {
@@ -11,6 +9,13 @@ namespace YazLab2.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
+        private readonly IConfiguration _config;
+
+        public AuthController(IConfiguration config)
+        {
+            _config = config;
+        }
+
         public class ResetPasswordModel
         {
             public string Email { get; set; }
@@ -84,7 +89,7 @@ namespace YazLab2.Controllers
 
             try
             {
-                string connString = "Server=localhost;Database=SosyalMedya;Uid=root;Pwd=freddyk123;";
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
 
                 using (var connection = new MySqlConnection(connString))
                 {
@@ -140,7 +145,7 @@ namespace YazLab2.Controllers
             }
             try
             {
-                string connString = "Server = localhost; database = SosyalMedya; user = root; pwd = freddyk123;";
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
 
                 using (var connection = new MySql.Data.MySqlClient.MySqlConnection(connString))
                 {
@@ -201,7 +206,7 @@ namespace YazLab2.Controllers
 
             try
             {
-                string connString = "Server=localhost;Database=SosyalMedya;Uid=root;Pwd=freddyk123;";
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
 
                 using (var connection = new MySqlConnection(connString))
                 {
@@ -243,7 +248,7 @@ namespace YazLab2.Controllers
 
             try
             {
-                string connString = "Server=localhost;Database=SosyalMedya;Uid=root;Pwd=freddyk123;";
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
                 using (var connection = new MySqlConnection(connString))
                 {
                     connection.Open();
@@ -308,7 +313,7 @@ namespace YazLab2.Controllers
 
             try
             {
-                string connString = "Server=localhost;Database=SosyalMedya;Uid=root;Pwd=freddyk123;";
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
                 using (var connection = new MySqlConnection(connString))
                 {
                     connection.Open();
@@ -423,7 +428,7 @@ namespace YazLab2.Controllers
                     return BadRequest(new { mesaj = "Yeni şifreler uyuşmuyor!" });
                 }
 
-                string connString = "Server=localhost;Database=SosyalMedya;Uid=root;Pwd=freddyk123;";
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
                 using (var connection = new MySqlConnection(connString))
                 {
                     connection.Open();

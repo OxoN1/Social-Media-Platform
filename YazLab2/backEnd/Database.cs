@@ -1,11 +1,10 @@
 using MySql.Data.MySqlClient; 
 public static class Database
 {
-    public static void Baslat()
+    public static void Baslat(string sunucuBaglantisi)
     {
         // 1. Önce veritabanı OLMADAN sunucuya bağlan (Veritabanını yaratmak için)
         // Dikkat: Burada 'Database=...' kısmı YOK! Sadece Server, User, Pass var.
-        string sunucuBaglantisi = "Server=localhost;Uid=root;Pwd=freddyk123;"; 
         
         using (var baglanti = new MySqlConnection(sunucuBaglantisi))
         {

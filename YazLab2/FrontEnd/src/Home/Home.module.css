@@ -1,112 +1,295 @@
 ﻿:root {
-  --bg: #ffffff;
-  --muted: #666666;
-  --accent: #0a84ff;
-  --border: rgba(0,0,0,0.06);
-  --avatar-bg: #cfcfcf;
-  --profile-bg: #2f2f2f; /* koyu gri */
-  --profile-hover: #3a3a3a; /* hover için biraz daha açık koyu gri */
-  --profile-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  --bg: #121212;
+  --card-bg: #1e1e1e;
+  --text-color: #ffffff;
+  --accent: #e50914;
 }
 
-/* floatingProfile: header kaldırıldığı için profil + çıkış butonu sabit yerleştirildi */
+.pageWrapper {
+  background-color: var(--bg);
+  min-height: 100vh;
+  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow-x: hidden;
+}
+/* Sayfanın tamamını kapsayacak ana kutu */
+.pageWrapper {
+  min-height: 100vh;         /* "En az" ekran kadar olsun, içerik artarsa uzasın */
+  width: 100%;
+  position: absolute;        /* Sayfaya yapışsın */
+  top: 0;
+  left: 0;
+  overflow-x: hidden;        /* Yanlamasına taşmayı engelle */
+}
+
+/* --- PROFİL KISMI (Düzeltilmiş) --- */
 .floatingProfile {
-  position: fixed;
+  position: fixed; /* Absolute yerine Fixed yaptık, hep ekranda kalır */
   right: 20px;
-  top: 15px; /* "biraz aşağıda" görünmesi için top değeri */
-  z-index: 1000;
+  top: 20px;
+  z-index: 2000; /* En üst katmanda durması için yüksek sayı */
   display: flex;
   align-items: center;
   gap: 10px;
-  background: transparent;
 }
 
-/* Profil öğesi — oval buton / kart görünümü */
 .profile {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  text-decoration: none;
-
-  background: var(--profile-bg);
-  color: #ffffff; /* koyu zeminde okunaklı olsun */
-  border: 1px solid rgba(255,255,255,0.06); /* hafif açık sınır */
-  padding: 6px 10px;
-  border-radius: 999px; /* oval */
-  box-shadow: var(--profile-shadow);
-  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  background-color: #2f2f2f; /* Koyu gri zemin */
+  color: white;
+  border: 1px solid rgba(255,255,255,0.2); /* Biraz daha belirgin kenar */
+  padding: 6px 12px;
+  border-radius: 50px; /* Hap şeklinde yuvarlak */
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5); /* Gölge ile öne çıkar */
 }
 
-/* Hover efektleri */
 .profile:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
-  background-color: var(--profile-hover);
+  background-color: #3a3a3a;
+  transform: translateY(-2px);
 }
 
-/* Avatar */
+/* AVATAR KUTUSU */
 .avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--avatar-bg);
+  background-color: #888; /* Resim yoksa gri zemin */
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  color: #ffffff;
-  overflow: hidden;
-  flex: 0 0 36px;
+  overflow: hidden; /* Resim taşarsa kes */
+  flex-shrink: 0;   /* Kutusunun daralmasını engelle */
+  border: 2px solid white; /* Resmi belirginleştiren beyaz çerçeve */
 }
 
+/* AVATAR RESMİ */
 .avatar img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: cover; /* Resmi bozmadan kutuyu doldur */
   display: block;
 }
 
-/* Profil adı (mobilde gizlenir) */
 .profileName {
+  color: #e6e6e6;
   font-size: 0.9rem;
-  color: #e6e6e6; /* koyu fonda okunaklı renk */
-  max-width: 140px;
+  font-weight: 600;
+  max-width: 120px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-right: 6px;
 }
 
-/* Çıkış butonu */
 .logoutBtn {
-  padding: 6px 10px;
+  padding: 6px 14px;
   border-radius: 6px;
-  border: 1px solid rgba(255,255,255,0.06);
-  background: var(--profile-bg);
-  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.1);
+  background-color: #2f2f2f;
+  color: white;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.2s;
 }
 
-/* Ana içerik: header kaldırıldığı için üst boşluğu küçülttük */
+.logoutBtn:hover {
+  background-color: #e50914; /* Çıkış butonunu kırmızı yap */
+  border-color: #e50914;
+}
+
+/* --- ANA İÇERİK --- */
 .main {
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 20px;
-  padding-top: 24px; /* eski header boşluğu azaltıldı */
-  min-height: calc(100vh - 24px);
-  background: transparent;
+  flex-direction: column;
+  align-items: center;
+  padding: 80px 20px 50px 20px; /* Üstten boşluk bıraktık (Profil için) */
+  width: 100%;
+  box-sizing: border-box; /* Padding taşma yapmasın */
 }
 
-/* Diğer yardımcı sınıflar (isteğe bağlı) */
-.card {
+.headerTitle {
+  text-align: center;
+  margin-bottom: 30px;
+  color: white;
+}
+
+/* Arama Kutusu */
+.searchWrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 40px;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  background-color: #2c2c2c;
+  border-radius: 50px;
+  padding: 10px 20px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 30px;
+  border: 1px solid #444;
+}
+
+.searchBox input {
   background: transparent;
   border: none;
-  border-radius: 8px;
-  padding: 0;
-  box-shadow: none;
+  outline: none;
+  color: white;
+  font-size: 1rem;
+  padding: 5px;
+  flex: 1;
+}
+
+.searchBox button {
+background: transparent;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  width: 90px;     /* 2. Genişliğin sabit olsun */
+  height: 90px;    /* 3. Yüksekliğin sabit olsun */
+   /* 4. İkonu tam ortala */
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+
+.searchBox button:hover {
+  color: white;
+}
+
+/* --- FİLM IZGARASI --- */
+.filmGrid {
+  display: flex;
+  flex-wrap: wrap;       /* ÖNEMLİ: Sığmayanları alt satıra at */
+  justify-content: center;
+  gap: 25px;
   width: 100%;
+  max-width: 1200px;
+  
+}
+
+.filmCard {
+  width: 200px; /* Sabit genişlik */
+  background-color: var(--card-bg);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  transition: transform 0.3s;
+  cursor: pointer;
+  color: white;
+  display: flex;           /* Kart yapısını düzeltir */
+  flex-direction: column;
+}
+
+.filmCard:hover {
+  transform: scale(1.05);
+  z-index: 10;
+}
+
+.filmCard img {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+}
+
+.filmInfo {
+  padding: 15px;
+  flex: 1; /* İçerik uzarsa kartı bozmaz */
+}
+
+.filmInfo h3 {
+  margin: 0 0 10px 0;
+  font-size: 1rem;
+}
+
+.puan {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: black;
+}
+
+.iyi { background-color: #4caf50; }
+.orta { background-color: #ff9800; }
+/* --- ARAMA KAPSAYICISI (Position Relative Şart) --- */
+/* Arama kutusunu ve öneri listesini bir arada tutan görünmez kutu */
+.searchGroup {
+  position: relative; 
+  width: 100%;
+  max-width: 500px;
+  /* Ortalamak için */
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- ÖNERİ KUTUSU (Dropdown) --- */
+.suggestionsBox {
+  position: absolute;
+  top: 60px; /* Arama kutusunun hemen altı */
+  left: 0;
+  width: 100%;
+  background-color: #1e1e1e; /* Koyu zemin */
+  border: 1px solid #333;
+  border-radius: 10px;
+  z-index: 2000; /* Her şeyin üstünde */
+  box-shadow: 0 8px 20px rgba(0,0,0,0.8);
+  max-height: 400px; /* Çok uzun olursa scroll çıksın */
+  overflow-y: auto;
+}
+
+/* Tekil Öneri Satırı */
+.suggestionItem {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #333;
+  transition: background 0.2s;
+}
+
+.suggestionItem:last-child {
+  border-bottom: none;
+}
+
+.suggestionItem:hover {
+  background-color: #2c2c2c; /* Üstüne gelince parlasın */
+}
+
+/* Öneri Resmi */
+.suggestionImg {
+  width: 40px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* Öneri Bilgileri */
+.suggestionInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.suggestionTitle {
+  font-size: 0.95rem;
+  color: white;
+  font-weight: 600;
+}
+
+.suggestionYear {
+  font-size: 0.8rem;
+  color: #888;
 }
