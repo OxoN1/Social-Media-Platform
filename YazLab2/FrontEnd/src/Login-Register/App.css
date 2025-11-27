@@ -3,19 +3,29 @@
   --bg-2: #2b1b3d;
 }
 
-/* Genel sayfa arka planı */
-html, body {
-  height: 100%;
-  margin: 0;
-  
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+/* Global body arka planı — :global kullanımını kaldırdım, normal body seçici kullanın */
 body {
   background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
   background-attachment: fixed;
   min-height: 100vh;
+}
+
+/* Ortalamayı sadece kimlik (auth) sayfaları için uygula */
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;      /* dikey ortala */
+  justify-content: center;  /* yatay ortala */
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+/* Genel sayfa ayarları */
+html, body {
+  height: 100%;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* #root ayarları */

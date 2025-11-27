@@ -61,10 +61,23 @@ public static class Database
                 );
 
 
-
-
-
-
+                -- Kütüphane tablosu: kullanıcıların film/kitap durumlarını saklar
+                CREATE TABLE IF NOT EXISTS `KullaniciKutuphanesi` (
+                  `Id` INT NOT NULL AUTO_INCREMENT,
+                  `KullaniciId` INT NOT NULL,
+                  `ExternalId` INT NULL,
+                  `MediaType` VARCHAR(20) NOT NULL DEFAULT 'movie', -- 'movie' veya 'book'
+                  `Baslik` VARCHAR(400) NOT NULL,
+                  `PosterUrl` VARCHAR(800) NULL,
+                  `Durum` TINYINT NOT NULL, -- 1=Izledim,2=Izleyecegim,3=Okudum,4=Okuyacagim
+                  `Metadata` JSON NULL, -- opsiyonel (TMDB raw json vb.)
+                  `CreatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                  `UpdatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                  PRIMARY KEY (`Id`),
+                  INDEX `IX_KK_KullaniciId` (`KullaniciId`),
+                  INDEX `IX_KK_External` (`ExternalId`),
+                  CONSTRAINT `FK_KK_Kullanici` FOREIGN KEY (`KullaniciId`) REFERENCES `Kullanici`(`Id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 

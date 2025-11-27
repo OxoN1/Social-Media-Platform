@@ -18,6 +18,17 @@ function Home() {
 
   const email = localStorage.getItem('userEmail') || null
 
+  const extractBase64 = (val) => {
+    if (!val) return null
+    if (typeof val !== 'string') return null
+    // Eğer tam data URL geldiyse "data:image/png;base64,AAA..." kısmından base64 kısmını al
+    if (val.startsWith('data:')) {
+      const parts = val.split(',')
+      return parts[1] || null
+    }
+    return val
+  }
+
   // --- PROFİL ÇEKME ---
   useEffect(() => {
     if (!email) { navigate('/'); return }
@@ -29,9 +40,17 @@ function Home() {
         const data = await res.json()
         const raw = data.kullanici || data || {}
 
-        // İsim ve Resim Eşleştirme
+        // İsim ve Resim Eşleştirme (farklı alan adlarını destekle)
         setUsername(raw.KullaniciAdi || raw.kullaniciAdi || raw.username || "Kullanıcı")
-        setAvatarBase64(raw.ProfilResmiBase64 || raw.profilResmiBase64 || raw.ProfilResmi || null)
+
+        const possibleAvatar =
+          raw.ProfilResmiBase64 ||
+          raw.profilResmiBase64 ||
+          raw.profilResmi ||
+          raw.ProfilResmi ||
+          null
+
+        setAvatarBase64(extractBase64(possibleAvatar))
       } catch (err) { console.error(err) } 
       finally { setLoading(false) }
     }
@@ -165,7 +184,7 @@ function Home() {
         <div className={styles.filmGrid}>
             {filmler.length > 0 ? (
                 filmler.map((film) => (
-                    <div key={film.id} className={styles.filmCard}>
+                    <div key={film.id} className={styles.filmCard} onClick={() => navigate(`/movie/${film.id}`)}>
                         <img 
                             src={film.poster_path ? `https://image.tmdb.org/t/p/w500${film.poster_path}` : "https://via.placeholder.com/200x300?text=Resim+Yok"} 
                             alt={film.title} 

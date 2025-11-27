@@ -41,6 +41,7 @@ function ForgotPassword() {
     };
 
     return (
+      <div className="auth-wrapper">
         <div className="register-container">
             <div className="forgot-card">
                 <button className="back-link" onClick={() => navigate(-1)}>← Geri</button>
@@ -65,6 +66,7 @@ function ForgotPassword() {
                 </form>
             </div>
         </div>
+      </div>
     );
 }
 export default ForgotPassword;

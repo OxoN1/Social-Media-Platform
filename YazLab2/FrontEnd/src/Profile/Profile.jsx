@@ -16,6 +16,11 @@ function Profile() {
     ProfilResmiBase64: null
   })
 
+  // Kütüphane
+  const [kutuphane, setKutuphane] = useState([])
+  const [showLibraryMenu, setShowLibraryMenu] = useState(false)
+  const [libraryFilter, setLibraryFilter] = useState(null) // 1..4 veya null
+
   const getField = (obj, ...keys) => {
     if (!obj) return undefined
     for (const k of keys) {
@@ -26,28 +31,90 @@ function Profile() {
     return undefined
   }
 
-  // Tarihten sadece tarih kısmını alır (T veya boşluk ayırıcılarını destekler)
   const formatDate = (raw) => {
     if (!raw) return null
     try {
-      // Eğer sunucu "2023-05-01T00:00:00" veya "2023-05-01 00:00:00" dönerse ilk 10 karakter tarih olur
       if (typeof raw === 'string') {
         const tIndex = raw.indexOf('T')
         if (tIndex > 0) return raw.substring(0, tIndex)
         const spaceIndex = raw.indexOf(' ')
         if (spaceIndex > 0) return raw.substring(0, spaceIndex)
-        // Bazı durumlarda "yyyy-MM-dd" zaten gelir
-        // fallback: Date parse -> locale string (TR)
         const d = new Date(raw)
         if (!isNaN(d)) return d.toLocaleDateString('tr-TR')
         return raw
       }
-      // Eğer Date objesi gelirse
       if (raw instanceof Date && !isNaN(raw)) return raw.toLocaleDateString('tr-TR')
       return String(raw)
     } catch {
       return String(raw)
     }
+  }
+
+  // Güçlendirilmiş normalizasyon
+  const safeNumber = (v) => {
+    if (v === null || v === undefined) return null
+    const n = Number(v)
+    return Number.isFinite(n) ? n : null
+  }
+
+  const normalizeEntry = (raw) => {
+    // raw beklenmedik tipte olabilir, önce null-check
+    if (!raw) return null
+
+    const entry = {}
+
+    // Id ve Durum -> güvenli sayı
+    entry.Id = safeNumber(raw.Id) ?? safeNumber(raw.id) ?? null
+    entry.Durum = safeNumber(raw.Durum) ?? safeNumber(raw.durum) ?? null
+
+    // Metadata: JSON string veya nesne olabilir
+    let meta = null
+    if (raw.Metadata !== undefined && raw.Metadata !== null) {
+      try {
+        if (typeof raw.Metadata === 'string') {
+          meta = JSON.parse(raw.Metadata)
+        } else {
+          meta = raw.Metadata
+        }
+      } catch {
+        meta = raw.Metadata
+      }
+    } else if (raw.metadata) {
+      try {
+        meta = typeof raw.metadata === 'string' ? JSON.parse(raw.metadata) : raw.metadata
+      } catch {
+        meta = raw.metadata
+      }
+    }
+
+    // Baslik: öncelik doğrudan gönderilen Baslik, sonra metadata alanları
+    const baslikFromRaw = raw.Baslik ?? raw.baslik ?? raw.Title ?? raw.title
+    if (baslikFromRaw !== undefined && baslikFromRaw !== null) {
+      entry.Baslik = String(baslikFromRaw)
+    } else if (meta) {
+      entry.Baslik = String(meta.title ?? meta.name ?? meta.original_title ?? 'Başlıksız')
+    } else {
+      entry.Baslik = 'Başlıksız'
+    }
+
+    // PosterUrl: öncelik PosterUrl, sonra metadata.poster_path (TMDB)
+    const posterRaw = raw.PosterUrl ?? raw.posterUrl ?? raw.poster
+    if (posterRaw) {
+      entry.PosterUrl = String(posterRaw)
+    } else if (meta) {
+      if (meta.poster_path) entry.PosterUrl = `https://image.tmdb.org/t/p/w500${meta.poster_path}`
+      else if (meta.poster) entry.PosterUrl = String(meta.poster)
+      else entry.PosterUrl = null
+    } else {
+      entry.PosterUrl = null
+    }
+
+    // Diğer alanları olduğu gibi al (gerekirse kullanılacak)
+    entry.ExternalId = safeNumber(raw.ExternalId) ?? safeNumber(raw.externalId) ?? null
+    entry.MediaType = raw.MediaType ?? raw.mediaType ?? 'movie'
+    entry.Metadata = meta
+
+    return entry
   }
 
   useEffect(() => {
@@ -93,8 +160,101 @@ function Profile() {
       }
     }
 
+    const fetchLibrary = async () => {
+      try {
+        const res = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
+        if (!res.ok) {
+          // response text'i de al ve göster
+          const txt = await res.text().catch(()=>null)
+          throw new Error(txt || 'Kütüphane alınamadı')
+        }
+        const data = await res.json()
+        const rawList = data.kutuphane || []
+        const normalizedList = rawList.map(normalizeEntry).filter(Boolean)
+        setKutuphane(normalizedList)
+        console.debug('Kütüphane yüklendi:', normalizedList)
+      } catch (err) {
+        console.error('Kütüphane alınamadı', err)
+        alert('Kütüphane alınamadı: ' + (err.message || err))
+      }
+    }
+
     fetchProfile()
+    fetchLibrary()
   }, [email, navigate])
+
+  // Kütüphane filtreleme - kolay kullanım için frontend filtre uygula
+  const filteredKutuphane = libraryFilter ? kutuphane.filter(i => Number(i.Durum) === Number(libraryFilter)) : kutuphane
+
+  const durums = {
+    1: 'İzledim',
+    2: 'İzleyeceğim',
+    3: 'Okudum',
+    4: 'Okuyacağım'
+  }
+
+  const toggleLibraryMenu = () => setShowLibraryMenu(v => !v)
+
+  const applyFilter = (durum) => {
+    setLibraryFilter(durum)
+    setShowLibraryMenu(false)
+  }
+
+  const clearFilter = () => setLibraryFilter(null)
+
+  const updateStatus = async (entryId, durum) => {
+    try {
+      const payload = { Email: email, EntryId: Number(entryId), Durum: Number(durum) }
+      const res = await fetch('http://localhost:5000/api/library/update-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      const bodyText = await res.text().catch(()=>null)
+      let body = null
+      try { body = bodyText ? JSON.parse(bodyText) : null } catch { body = { mesaj: bodyText } }
+      if (!res.ok) throw new Error(body?.mesaj || bodyText || 'Güncelleme hatası')
+      // Yenile
+      const listRes = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
+      if (!listRes.ok) throw new Error('Kütüphane alınamadı (güncelleme sonrası)')
+      const data = await listRes.json()
+      setKutuphane((data.kutuphane || []).map(normalizeEntry))
+      alert('Durum güncellendi.')
+    } catch (err) {
+      console.error(err)
+      alert('Durum güncellenemedi: ' + (err.message || err))
+    }
+  }
+
+  const deleteEntry = async (entryId) => {
+    if (!confirm('Bu kaydı silmek istiyor musunuz?')) return
+    try {
+      const payload = { Email: email, EntryId: Number(entryId) }
+      const res = await fetch('http://localhost:5000/api/library/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      const bodyText = await res.text().catch(()=>null)
+      let body = null
+      try { body = bodyText ? JSON.parse(bodyText) : null } catch { body = { mesaj: bodyText } }
+
+      if (!res.ok) {
+        // Backend'in döndürdüğü detay varsa göster
+        throw new Error(body?.mesaj || bodyText || 'Silme hatası')
+      }
+
+      // Yenile
+      const listRes = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
+      if (!listRes.ok) throw new Error('Kütüphane alınamadı (silme sonrası)')
+      const data = await listRes.json()
+      setKutuphane((data.kutuphane || []).map(normalizeEntry))
+      alert('Kayıt silindi.')
+    } catch (err) {
+      console.error('Silme başarısız', err)
+      alert('Silme başarısız: ' + (err.message || err))
+    }
+  }
 
   const handleFile = (e) => {
     const file = e.target.files?.[0]
@@ -104,9 +264,7 @@ function Profile() {
     reader.onload = () => {
       const result = reader.result
       if (typeof result === 'string') {
-        // data URL: "data:image/png;base64,AAA..."
         const base64 = result.split(',')[1] || ''
-        // set both form and preview in user state for immediate feedback
         setForm(f => ({ ...f, ProfilResmiBase64: base64 }))
         setUser(u => ({ ...u, ProfilResmiBase64: base64 }))
       }
@@ -120,7 +278,6 @@ function Profile() {
 
   const handleSave = async () => {
     try {
-      // payload alan isimleri backend model ile uyumlu: Email, Isim, Soyisim, KullaniciAdi, DogumTarihi, ProfilResmiBase64
       const payload = {
         Email: email,
         Isim: form.Isim || undefined,
@@ -129,8 +286,6 @@ function Profile() {
         DogumTarihi: form.DogumTarihi || undefined,
         ProfilResmiBase64: form.ProfilResmiBase64 || undefined
       }
-
-      console.log('Gönderilen payload:', payload)
 
       const res = await fetch('http://localhost:5000/api/auth/update-profile', {
         method: 'POST',
@@ -142,15 +297,11 @@ function Profile() {
       let parsed = null
       try { parsed = responseBody ? JSON.parse(responseBody) : null } catch(e){ parsed = { raw: responseBody } }
 
-      console.log('Sunucu yanıtı (status):', res.status, parsed)
-
       if (!res.ok) {
-        // Backend hata mesajını kullan
         const mesaj = parsed?.mesaj || parsed?.message || `Güncelleme hatası: ${res.status}`
         throw new Error(mesaj)
       }
 
-      // Başarılıysa dönen kullanıcıyı al ve UI'ı güncelle
       const raw = parsed?.kullanici || parsed || {}
       const updated = {
         Isim: getField(raw, 'Isim', 'isim') || '',
@@ -170,10 +321,6 @@ function Profile() {
         ProfilResmiBase64: updated.ProfilResmiBase64
       })
       setEditMode(false)
-
-      // Opsiyonel: floating profile'ın anlık güncellemesi için localStorage'a da yazabilirsiniz.
-      // localStorage.setItem('username', updated.KullaniciAdi)
-
       alert(parsed?.mesaj || 'Profil başarıyla güncellendi.')
     } catch (err) {
       console.error('Güncelleme hatası:', err)
@@ -227,16 +374,62 @@ function Profile() {
             </div>
           </div>
         ) : (
-          <div className={styles.details}>
-            <div className={styles.row}>
-              <div className={styles.label}>E-posta</div>
-              <div className={styles.value}>{user.Email || email}</div>
+          <>
+            <div className={styles.details}>
+              <div className={styles.row}>
+                <div className={styles.label}>E-posta</div>
+                <div className={styles.value}>{user.Email || email}</div>
+              </div>
+              <div className={styles.row}>
+                <div className={styles.label}>Doğum</div>
+                <div className={styles.value}>{formatDate(user.DogumTarihi) || '-'}</div>
+              </div>
             </div>
-            <div className={styles.row}>
-              <div className={styles.label}>Doğum</div>
-              <div className={styles.value}>{formatDate(user.DogumTarihi) || '-'}</div>
+
+            {/* Kütüphanem Kartı */}
+            <div className={styles.libraryCard}>
+              <div className={styles.libraryHeader}>
+                <strong>Kütüphanem</strong>
+                <div style={{display:'flex', gap:8, alignItems:'center'}}>
+                  <button className={styles.libBtn} onClick={toggleLibraryMenu}>Seçenekler ▾</button>
+                  <button className={styles.libClear} onClick={clearFilter}>Filtreyi Temizle</button>
+                </div>
+              </div>
+
+              {showLibraryMenu && (
+                <div className={styles.libraryMenu}>
+                  <button onClick={() => applyFilter(1)}>İzledim</button>
+                  <button onClick={() => applyFilter(2)}>İzleyeceğim</button>
+                  <button onClick={() => applyFilter(3)}>Okudum</button>
+                  <button onClick={() => applyFilter(4)}>Okuyacağım</button>
+                </div>
+              )}
+
+              <div className={styles.libraryList}>
+                {filteredKutuphane.length === 0 ? (
+                  <div className={styles.libraryEmpty}>Kütüphaneniz boş.</div>
+                ) : (
+                  filteredKutuphane.map(item => (
+                    <div key={item.Id ?? Math.random()} className={styles.libraryItem}>
+                      <div className={styles.libraryItemLeft}>
+                        <img src={item.PosterUrl || 'https://via.placeholder.com/60x90?text=Resim'} alt={item.Baslik} />
+                      </div>
+                      <div className={styles.libraryItemMid}>
+                        <div className={styles.libraryTitle}>{item.Baslik}</div>
+                        <div className={styles.libraryMeta}>{durums[item.Durum] || item.Durum}</div>
+                      </div>
+                      <div className={styles.libraryActions}>
+                        <button onClick={() => updateStatus(item.Id, item.Durum === 1 ? 2 : 1)} title="Durum değiştir">
+                          {item.Durum === 1 ? 'İzleyeceğim yap' : 'İzledim yap'}
+                        </button>
+                        <button onClick={() => deleteEntry(item.Id)} className={styles.deleteBtn}>Sil</button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>

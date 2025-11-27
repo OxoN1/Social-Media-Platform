@@ -1,5 +1,7 @@
-﻿
-
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,9 +37,9 @@ app.MapControllers();
 
 try 
 {
-    // 1. appsettings.json dosyasından bağlantı bilgisini okuyoruz
-    // (Böylece DbKurulum içinde elle şifre yazmana gerek kalmaz)
-    string connString = builder.Configuration.GetConnectionString("MyConnection");
+    // Not: Controller'lar ve diğer kod MyDatabaseConnection anahtarını kullanıyor.
+    // Burada da aynı anahtarı kullanalım.
+    string connString = builder.Configuration.GetConnectionString("MyDatabaseConnection");
 
     // 2. Sınıf ismini 'Database' yerine 'DbKurulum' yaptık
     // ve okuduğumuz şifreyi ona gönderdik.
@@ -47,6 +49,5 @@ catch (Exception ex)
 {
     Console.WriteLine($"--> Veritabanı hatası: {ex.Message}");
 }
-
 
 app.Run();

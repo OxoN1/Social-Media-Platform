@@ -49,35 +49,37 @@ function Login() {
   }
 
   return (
-    <div className="ana-kutu">
-      <h1>Giriş Yap</h1>
-      
-      <div className="form-elemani">
-        <label>Email:</label>
-        <input 
-          type="text" 
-          placeholder="admin@example.com"
-          onChange={(e) => setEmail(e.target.value)} 
-        />
+    <div className="auth-wrapper">
+      <div className="ana-kutu">
+        <h1>Giriş Yap</h1>
+        
+        <div className="form-elemani">
+          <label>Email:</label>
+          <input 
+            type="text" 
+            placeholder="admin@example.com"
+            onChange={(e) => setEmail(e.target.value)} 
+          />
+        </div>
+
+        <div className="form-elemani">
+          <label>Şifre:</label>
+          <input 
+            type="password" 
+            placeholder="12345"
+            onChange={(e) => setSifre(e.target.value)} 
+          />
+        </div>
+
+        <button className="giris-butonu" onClick={girisYap}>Giriş Yap</button>
+
+        <p style={{ marginTop: '15px' }}>
+          Hesabın yok mu? <Link to="/register" style={{ fontWeight: 'bold' }}>Kayit Ol</Link>
+        </p>
+        <p style={{marginTop:'15px'}}>
+          Şifremi unuttum! <Link to="/forgot_password" style={{ fontWeight: 'bold' }}>Şifre Sifirlama</Link>
+        </p>
       </div>
-
-      <div className="form-elemani">
-        <label>Şifre:</label>
-        <input 
-          type="password" 
-          placeholder="12345"
-          onChange={(e) => setSifre(e.target.value)} 
-        />
-      </div>
-
-      <button className="giris-butonu" onClick={girisYap}>Giriş Yap</button>
-
-      <p style={{ marginTop: '15px' }}>
-        Hesabın yok mu? <Link to="/register" style={{ fontWeight: 'bold' }}>Kayit Ol</Link>
-      </p>
-      <p style={{marginTop:'15px'}}>
-        Şifremi unuttum! <Link to="/forgot_password" style={{ fontWeight: 'bold' }}>Şifre Sifirlama</Link>
-      </p>
     </div>
   )
 }
