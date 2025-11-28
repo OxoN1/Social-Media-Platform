@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHttpClient();
 
 // --- İZİN AYARI (CORS) ---
 builder.Services.AddCors(options =>
@@ -39,7 +40,7 @@ try
 {
     // Not: Controller'lar ve diğer kod MyDatabaseConnection anahtarını kullanıyor.
     // Burada da aynı anahtarı kullanalım.
-    string connString = builder.Configuration.GetConnectionString("MyDatabaseConnection");
+    string connString = builder.Configuration.GetConnectionString("MyConnection");
 
     // 2. Sınıf ismini 'Database' yerine 'DbKurulum' yaptık
     // ve okuduğumuz şifreyi ona gönderdik.

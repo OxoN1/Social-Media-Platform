@@ -65,7 +65,7 @@ public static class Database
                 CREATE TABLE IF NOT EXISTS `KullaniciKutuphanesi` (
                   `Id` INT NOT NULL AUTO_INCREMENT,
                   `KullaniciId` INT NOT NULL,
-                  `ExternalId` INT NULL,
+                  `ExternalId` VARCHAR(100)z NULL,
                   `MediaType` VARCHAR(20) NOT NULL DEFAULT 'movie', -- 'movie' veya 'book'
                   `Baslik` VARCHAR(400) NOT NULL,
                   `PosterUrl` VARCHAR(800) NULL,
