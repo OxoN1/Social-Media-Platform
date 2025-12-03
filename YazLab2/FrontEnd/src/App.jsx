@@ -8,6 +8,7 @@ import Profile from "./Profile/Profile";
 import MovieDetail from "./Movie/MovieDetail";
 import BookDetail from "./Book/BookDetail";
 import AnimeDetail from "./Anime/AnimeDetail";
+import UserProfile from "./Profile/UserProfile";
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
       <Route path="/forgot-password/reset" element={<ForgotPasswordReset />} />
       <Route path="/home" element={<Home />} />
       <Route path="/profile" element={<Profile />} />
+      <Route path="/user/:email" element={<UserProfile />} />
       <Route path="/movie/:id" element={<MovieDetail />} />
       <Route path="/book/:id" element={<BookDetail />} />
       <Route path="/anime/:id" element={<AnimeDetail />} />

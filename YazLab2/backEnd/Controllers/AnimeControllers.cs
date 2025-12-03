@@ -39,9 +39,14 @@ public class AnimeController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> SearchAnime(string query)
     {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return BadRequest(new { message = "Arama sorgusu boş olamaz." });
+        }
+
         string clientId = _config["MyAnimeList:ClientId"];
         
-        // DÜZELTME 1: Boşlukları ve özel karakterleri (%, &, ?) URL formatına çeviriyoruz.
+        // Boşlukları ve özel karakterleri URL formatına çeviriyoruz.
         string safeQuery = Uri.EscapeDataString(query);
 
         string url = $"https://api.myanimelist.net/v2/anime?q={safeQuery}&limit=30";
@@ -51,22 +56,25 @@ public class AnimeController : ControllerBase
 
         var response = await _httpClient.SendAsync(request);
 
+        var contentString = await response.Content.ReadAsStringAsync();
+
         if (response.IsSuccessStatusCode)
         {
-            var json = await response.Content.ReadAsStringAsync();
-            
-            // DÜZELTME 2: Boş ise standart bir boş JSON dönüyoruz
-            if (string.IsNullOrEmpty(json)) 
+            if (string.IsNullOrEmpty(contentString))
             {
                 return Content("{\"data\":[]}", "application/json");
             }
-            
-            // DÜZELTME 3: Elimizdeki string zaten JSON olduğu için "Content" olarak dönüyoruz.
-            // Ok(json) yaparsan bazen string olarak algılanıp frontend'de hata yapabilir.
-            return Content(json, "application/json");
+            return Content(contentString, "application/json");
         }
 
-        return StatusCode((int)response.StatusCode, "Anime bulunamadı.");
+        // Eğer API'den dönen içerik geçerli JSON ise olduğu gibi ilet, değilse standart JSON nesnesi dön
+        var trimmed = (contentString ?? "").TrimStart();
+        if (!string.IsNullOrEmpty(trimmed) && (trimmed.StartsWith("{") || trimmed.StartsWith("[")))
+        {
+            return Content(contentString, "application/json");
+        }
+
+        return StatusCode((int)response.StatusCode, new { message = string.IsNullOrWhiteSpace(contentString) ? "Anime bulunamadı." : contentString });
     }
     
     [HttpGet("detail/{id}")]
@@ -74,21 +82,26 @@ public class AnimeController : ControllerBase
     {
         string clientId = _config["MyAnimeList:ClientId"];
         
-        // Buradaki fields listesi doğru, bir sorun yok.
         string url = $"https://api.myanimelist.net/v2/anime/{id}?fields=id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,created_at,updated_at,media_type,status,genres,my_list_status,num_episodes,start_season,broadcast,source,average_episode_duration,rating,pictures,background,related_anime,related_manga,recommendations,studios,statistics";
 
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("X-MAL-CLIENT-ID", clientId);
 
         var response = await _httpClient.SendAsync(request);
+        var contentString = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            var json = await response.Content.ReadAsStringAsync();
-            // Burada da Content kullanıyoruz garanti olsun diye
-            return Content(json, "application/json");
+            return Content(contentString, "application/json");
         }
-        return StatusCode((int)response.StatusCode, "Detay alınamadı.");
+
+        var trimmed = (contentString ?? "").TrimStart();
+        if (!string.IsNullOrEmpty(trimmed) && (trimmed.StartsWith("{") || trimmed.StartsWith("[")))
+        {
+            return Content(contentString, "application/json");
+        }
+
+        return StatusCode((int)response.StatusCode, new { message = string.IsNullOrWhiteSpace(contentString) ? "Detay alınamadı." : contentString });
     }
     [HttpGet("recommendations")]
     public async Task<IActionResult> GetAnimeRecommendations()
@@ -100,14 +113,20 @@ public class AnimeController : ControllerBase
         request.Headers.Add("X-MAL-CLIENT-ID", clientId);
 
         var response = await _httpClient.SendAsync(request);
+        var contentString = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            var json = await response.Content.ReadAsStringAsync();
-            return Ok(json);
+            return Content(contentString, "application/json");
         }
 
-        return StatusCode((int)response.StatusCode, "Öneriler alınamadı.");
+        var trimmed = (contentString ?? "").TrimStart();
+        if (!string.IsNullOrEmpty(trimmed) && (trimmed.StartsWith("{") || trimmed.StartsWith("[")))
+        {
+            return Content(contentString, "application/json");
+        }
+
+        return StatusCode((int)response.StatusCode, new { message = string.IsNullOrWhiteSpace(contentString) ? "Öneriler alınamadı." : contentString });
     }
 
     // Beğenme Fonksiyonu

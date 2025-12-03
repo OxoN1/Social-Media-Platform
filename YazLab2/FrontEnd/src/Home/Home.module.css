@@ -6,7 +6,6 @@
 }
 
 .pageWrapper {
-  /* gradient'in görünmesi için arka planı şeffaf bırakın */
   background-color: transparent;
   min-height: 100vh;
   width: 100%;
@@ -32,13 +31,13 @@
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  background-color: #2f2f2f; /* Koyu gri zemin */
+  background-color: #2f2f2f;
   color: white;
-  border: 1px solid rgba(255,255,255,0.2); /* Biraz daha belirgin kenar */
+  border: 1px solid rgba(255,255,255,0.2);
   padding: 6px 12px;
-  border-radius: 50px; /* Hap şeklinde yuvarlak */
+  border-radius: 50px;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5); /* Gölge ile öne çıkar */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
 }
 
 .profile:hover {
@@ -51,20 +50,20 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: #888; /* Resim yoksa gri zemin */
+  background-color: #888;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden; /* Resim taşarsa kes */
-  flex-shrink: 0;   /* Kutusunun daralmasını engelle */
-  border: 2px solid white; /* Resmi belirginleştiren beyaz çerçeve */
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid white;
 }
 
 /* AVATAR RESMİ */
 .avatar img {
   width: 100%;
   height: 100%;
-  object-fit: cover; /* Resmi bozmadan kutuyu doldur */
+  object-fit: cover;
   display: block;
 }
 
@@ -91,7 +90,7 @@
 }
 
 .logoutBtn:hover {
-  background-color: #e50914; /* Çıkış butonunu kırmızı yap */
+  background-color: #e50914;
   border-color: #e50914;
 }
 
@@ -100,15 +99,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 80px 20px 50px 20px; /* Üstten boşluk bıraktık (Profil için) */
+  padding: 80px 20px 50px 20px;
   width: 100%;
-  box-sizing: border-box; /* Padding taşma yapmasın */
-}
-
-.headerTitle {
-  text-align: center;
-  margin-bottom: 30px;
-  color: white;
+  box-sizing: border-box;
 }
 
 /* Arama Kutusu */
@@ -146,46 +139,39 @@
   flex: 1;
 }
 .searchBox button {
-  /* Temel Ayarlar */
-  background: linear-gradient(135deg, #00d9ff 0%, #774dda 100%); /* Mor-Mavi Geçiş */
+  background: linear-gradient(135deg, #00d9ff 0%, #774dda 100%);
   border: none;
   color: white;
   cursor: pointer;
-  
-  /* Şekil ve Düzen */
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px;
-  border-radius: 12px; /* Hafif yuvarlatılmış köşeler */
+  border-radius: 12px;
   margin-left: 5px;
-  
-  /* Animasyon */
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-/* Hover (Üzerine Gelince) */
 .searchBox button:hover {
-  transform: translateY(-2px) scale(1.05); /* Yukarı kalkar ve büyür */
-  box-shadow: 0 10px 15px -3px rgba(168, 85, 247, 0.4); /* Mor bir gölge saçar */
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 10px 15px -3px rgba(168, 85, 247, 0.4);
 }
 
-/* Active (Tıklanınca) */
 .searchBox button:active {
-  transform: scale(0.95); /* Tıklama hissi için küçülür */
+  transform: scale(0.95);
 }
 
-/* İçindeki SVG İkonu */
 .searchBox button svg {
-  stroke: white; /* İkon rengini beyaz yapar */
+  stroke: white;
   width: 20px;
   height: 20px;
 }
+
 /* --- FİLM IZGARASI --- */
 .filmGrid {
   display: flex;
-  flex-wrap: wrap;       /* ÖNEMLİ: Sığmayanları alt satıra at */
+  flex-wrap: wrap;
   justify-content: center;
   gap: 25px;
   padding: 40px;
@@ -194,7 +180,7 @@
 }
 
 .filmCard {
-  width: 200px; /* Sabit genişlik */
+  width: 200px;
   background-color: var(--card-bg);
   border-radius: 10px;
   overflow: hidden;
@@ -202,7 +188,7 @@
   transition: transform 0.3s;
   cursor: pointer;
   color: white;
-  display: flex;           /* Kart yapısını düzeltir */
+  display: flex;
   flex-direction: column;
 }
 
@@ -211,15 +197,41 @@
   z-index: 10;
 }
 
+/* görsel yükseklik tutarlı (user placeholder bu yüksekliği dolduracak) */
 .filmCard img {
   width: 100%;
-  height: 300px;
+  height: 200px;
   object-fit: cover;
 }
 
+/* kullanıcı kartı için doldurucu placeholder (tam görsel alanını kaplar) */
+.userPlaceholderFill {
+  width: 100%;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9e9e9;
+  color: #333;
+}
+
+/* küçük görsel öneri placeholder */
+.suggestionPlaceholder {
+  width: 40px;
+  height: 60px;
+  background: #444;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+/* içerik */
 .filmInfo {
   padding: 15px;
-  flex: 1; /* İçerik uzarsa kartı bozmaz */
+  flex: 1;
 }
 
 .filmInfo h3 {
@@ -240,7 +252,6 @@
 .orta { background-color: #ff9800; }
 .kitap { background-color: #2196f3; color: white; }
 
-/* Kitap kartları için özel stil */
 .bookCard {
   border: 2px solid #2196f3;
 }
@@ -252,7 +263,7 @@
 
 /* --- ARAMA KAPSAYICISI (Position Relative Şart) --- */
 .searchGroup {
-  position: relative; 
+  position: relative;
   width: 100%;
   max-width: 500px;
   display: flex;
@@ -272,24 +283,6 @@
   max-height: 400px;
   overflow-y: auto;
   z-index: 1000;
-}
-
-.suggestionsBox::-webkit-scrollbar {
-  width: 6px;
-}
-
-.suggestionsBox::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
-}
-
-.suggestionsBox::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
-}
-
-.suggestionsBox::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
 }
 
 .suggestionItem {

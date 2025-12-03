@@ -52,7 +52,7 @@ public static class Database
                     FOREIGN KEY (TakipEdenId) REFERENCES Kullanici(Id),
                     FOREIGN KEY (TakipEdilenId) REFERENCES Kullanici(Id)
                 );
-                CREATE TABLE Reaction (
+                CREATE TABLE IF NOT EXISTS Reaction (
                     Id INT PRIMARY KEY AUTO_INCREMENT,
                     UserId INT NOT NULL,
                     ContentType ENUM('movie', 'book', 'anime', 'post') NOT NULL,
@@ -70,7 +70,7 @@ public static class Database
                 CREATE TABLE IF NOT EXISTS `KullaniciKutuphanesi` (
                   `Id` INT NOT NULL AUTO_INCREMENT,
                   `KullaniciId` INT NOT NULL,
-                  `ExternalId` VARCHAR(100)z NULL,
+                  `ExternalId` VARCHAR(100) NULL,
                   `MediaType` VARCHAR(20) NOT NULL DEFAULT 'movie', -- 'movie' veya 'book'
                   `Baslik` VARCHAR(400) NOT NULL,
                   `PosterUrl` VARCHAR(800) NULL,

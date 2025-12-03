@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
 using System.Text.Json; 
 using Microsoft.Extensions.Configuration;
+using System.Collections.Generic;
 
 namespace YazLab2.Controllers
 {
@@ -287,6 +288,60 @@ namespace YazLab2.Controllers
                         }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mesaj = "Sunucu Hatası: " + ex.Message });
+            }
+        }
+
+        // Yeni endpoint: KullaniciAdi içinde arama yapar
+        [HttpGet("search")]
+        public IActionResult Search([FromQuery] string q)
+        {
+            if (string.IsNullOrWhiteSpace(q))
+            {
+                return BadRequest(new { mesaj = "Sorgu (q) gerekli." });
+            }
+
+            try
+            {
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
+                var results = new List<object>();
+
+                using (var connection = new MySqlConnection(connString))
+                {
+                    connection.Open();
+                    string sql = "SELECT Id, Isim, Soyisim, KullaniciAdi, Email, ProfilResmi FROM Kullanici WHERE KullaniciAdi LIKE @q LIMIT 50";
+                    using (var cmd = new MySqlCommand(sql, connection))
+                    {
+                        cmd.Parameters.AddWithValue("@q", "%" + q + "%");
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string profilBase64 = null;
+                                if (!reader.IsDBNull(reader.GetOrdinal("ProfilResmi")))
+                                {
+                                    var bytes = (byte[])reader["ProfilResmi"];
+                                    profilBase64 = Convert.ToBase64String(bytes);
+                                }
+
+                                results.Add(new
+                                {
+                                    Id = reader["Id"],
+                                    Isim = reader["Isim"],
+                                    Soyisim = reader["Soyisim"],
+                                    KullaniciAdi = reader["KullaniciAdi"],
+                                    Email = reader["Email"],
+                                    ProfilResmiBase64 = profilBase64
+                                });
+                            }
+                        }
+                    }
+                }
+
+                return Ok(new { kullanicilar = results });
             }
             catch (Exception ex)
             {

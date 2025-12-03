@@ -3,44 +3,36 @@
   "WorkspaceRootPath": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\backend\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\backend\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\home\\home.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\home\\home.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\backend\\controllers\\librarycontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\backend\\controllers\\librarycontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\home\\home.module.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\home\\home.module.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\profile\\userprofile.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\profile\\userprofile.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\profile\\profile.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
       "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\profile\\profile.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\movie\\moviedetail.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\movie\\moviedetail.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\app.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\app.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\movie\\moviedetail.module.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\movie\\moviedetail.module.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}"
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\backend\\controllers\\authcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\backend\\controllers\\authcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\profile\\profile.module.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\profile\\profile.module.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}"
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\backend\\controllers\\animecontrollers.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\backend\\controllers\\animecontrollers.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\backend\\database.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\backend\\database.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\login-register\\register.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\login-register\\register.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\login-register\\forgot_password.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\login-register\\forgot_password.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\frontend\\src\\login-register\\login.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
-      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\frontend\\src\\login-register\\login.jsx||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
+      "AbsoluteMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|c:\\users\\toprak\\documents\\github\\yeni klas\u00F6r\\yazlab2\\yazlab2\\yazlab2.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{FDB67B41-E62E-46BE-B373-8D4CDD0132FF}|YazLab2\\YazLab2.csproj|solutionrelative:yazlab2\\yazlab2.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
     }
   ],
   "DocumentGroupContainers": [
@@ -50,129 +42,111 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 4,
+          "SelectedChildIndex": 5,
           "Children": [
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "LibraryController.cs",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Controllers\\LibraryController.cs",
-              "RelativeDocumentMoniker": "YazLab2\\backEnd\\Controllers\\LibraryController.cs",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Controllers\\LibraryController.cs",
-              "RelativeToolTip": "YazLab2\\backEnd\\Controllers\\LibraryController.cs",
-              "ViewState": "AgIAAM0AAAAAAAAAAAAewNgAAAARAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-11-27T13:32:40.167Z",
+              "Title": "Home.module.css",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Home\\Home.module.css",
+              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Home\\Home.module.css",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Home\\Home.module.css",
+              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Home\\Home.module.css",
+              "ViewState": "AgIAABsBAAAAAAAAAAAEwCIBAAAVAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003000|",
+              "WhenOpened": "2025-12-03T17:47:36.032Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "Profile.module.css",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Profile\\Profile.module.css",
-              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Profile\\Profile.module.css",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Profile\\Profile.module.css",
-              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Profile\\Profile.module.css",
-              "ViewState": "AgIAANcAAAAAAAAAAAAlwOwAAAATAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003000|",
-              "WhenOpened": "2025-11-27T13:24:18.076Z"
+              "DocumentIndex": 2,
+              "Title": "UserProfile.jsx",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Profile\\UserProfile.jsx",
+              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Profile\\UserProfile.jsx",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Profile\\UserProfile.jsx",
+              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Profile\\UserProfile.jsx",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAiAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003663|",
+              "WhenOpened": "2025-12-03T17:28:06.835Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "Profile.jsx",
               "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Profile\\Profile.jsx",
               "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Profile\\Profile.jsx",
               "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Profile\\Profile.jsx",
               "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Profile\\Profile.jsx",
-              "ViewState": "AgIAAMgAAAAAAAAAAAArwNUAAAAVAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003663|",
-              "WhenOpened": "2025-11-27T13:22:45.382Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "Database.cs",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Database.cs",
-              "RelativeDocumentMoniker": "YazLab2\\backEnd\\Database.cs",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Database.cs",
-              "RelativeToolTip": "YazLab2\\backEnd\\Database.cs",
-              "ViewState": "AgIAADkAAAAAAAAAAAAcwEUAAAAxAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-11-27T13:19:10.654Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Program.cs",
-              "RelativeDocumentMoniker": "YazLab2\\backEnd\\Program.cs",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Program.cs",
-              "RelativeToolTip": "YazLab2\\backEnd\\Program.cs",
-              "ViewState": "AgIAACAAAAAAAAAAAAAewDEAAAA+AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-11-27T13:14:00.393Z",
+              "WhenOpened": "2025-12-03T17:27:45.567Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
-              "Title": "forgot_password.jsx",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Login-Register\\forgot_password.jsx",
-              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Login-Register\\forgot_password.jsx",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Login-Register\\forgot_password.jsx",
-              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Login-Register\\forgot_password.jsx",
-              "ViewState": "AgIAADIAAAAAAAAAAAAAwD0AAAAaAAAAAAAAAA==",
+              "DocumentIndex": 4,
+              "Title": "App.jsx",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\App.jsx",
+              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\App.jsx",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\App.jsx",
+              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\App.jsx",
+              "ViewState": "AgIAAAoAAAAAAAAAAAAEwBcAAAA5AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003663|",
-              "WhenOpened": "2025-11-27T12:41:54.212Z"
+              "WhenOpened": "2025-12-03T17:24:24.236Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
-              "Title": "Login.jsx",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Login-Register\\Login.jsx",
-              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Login-Register\\Login.jsx",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Login-Register\\Login.jsx",
-              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Login-Register\\Login.jsx",
-              "ViewState": "AgIAAC8AAAAAAAAAAADwvzMAAAAEAAAAAAAAAA==",
+              "DocumentIndex": 5,
+              "Title": "AuthController.cs",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Controllers\\AuthController.cs",
+              "RelativeDocumentMoniker": "YazLab2\\backEnd\\Controllers\\AuthController.cs",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Controllers\\AuthController.cs",
+              "RelativeToolTip": "YazLab2\\backEnd\\Controllers\\AuthController.cs",
+              "ViewState": "AgIAACYBAAAAAAAAAAAQwC8BAAAnAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-03T17:13:00.005Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Home.jsx",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Home\\Home.jsx",
+              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Home\\Home.jsx",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Home\\Home.jsx",
+              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Home\\Home.jsx",
+              "ViewState": "AgIAAPsAAAAAAAAAAAApwAYBAAAtAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003663|",
-              "WhenOpened": "2025-11-27T12:38:32.004Z"
+              "WhenOpened": "2025-12-03T17:03:05.571Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "AnimeControllers.cs",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Controllers\\AnimeControllers.cs",
+              "RelativeDocumentMoniker": "YazLab2\\backEnd\\Controllers\\AnimeControllers.cs",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\backEnd\\Controllers\\AnimeControllers.cs",
+              "RelativeToolTip": "YazLab2\\backEnd\\Controllers\\AnimeControllers.cs",
+              "ViewState": "AgIAAG4AAAAAAAAAAAApwHcAAAA+AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-03T17:02:55.018Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 7,
-              "Title": "Register.jsx",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Login-Register\\Register.jsx",
-              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Login-Register\\Register.jsx",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Login-Register\\Register.jsx",
-              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Login-Register\\Register.jsx",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAEYAAAAMAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003663|",
-              "WhenOpened": "2025-11-27T12:38:21.459Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "MovieDetail.module.css",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.module.css",
-              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.module.css",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.module.css",
-              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.module.css",
-              "ViewState": "AgIAAEwAAAAAAAAAAAAswFcAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003000|",
-              "WhenOpened": "2025-11-27T12:12:09.579Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "MovieDetail.jsx",
-              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.jsx",
-              "RelativeDocumentMoniker": "YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.jsx",
-              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.jsx",
-              "RelativeToolTip": "YazLab2\\FrontEnd\\src\\Movie\\MovieDetail.jsx",
-              "ViewState": "AgIAAGUAAAAAAAAAAAAqwHMAAABoAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003663|",
-              "WhenOpened": "2025-11-27T12:11:18.538Z"
+              "Title": "YazLab2",
+              "DocumentMoniker": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\YazLab2.csproj",
+              "RelativeDocumentMoniker": "YazLab2\\YazLab2.csproj",
+              "ToolTip": "C:\\Users\\Toprak\\Documents\\GitHub\\Yeni klas\u00F6r\\YazLab2\\YazLab2\\YazLab2.csproj",
+              "RelativeToolTip": "YazLab2\\YazLab2.csproj",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2025-12-03T16:57:05.912Z",
+              "EditorCaption": ""
             }
           ]
         }
