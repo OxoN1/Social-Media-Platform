@@ -36,7 +36,7 @@ public class AnimeController : ControllerBase
         _config = config;
     }
 
-[HttpGet("search")]
+    [HttpGet("search")]
     public async Task<IActionResult> SearchAnime(string query)
     {
         string clientId = _config["MyAnimeList:ClientId"];
