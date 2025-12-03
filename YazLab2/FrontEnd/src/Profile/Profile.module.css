@@ -21,8 +21,30 @@
   border-radius: 16px;
   box-shadow: 0 10px 40px rgba(0,0,0,0.5);
   box-sizing: border-box;
-  position: relative; /* edit button için gerekli */
+  position: relative; /* edit button ve card-level follow butonu için gerekli */
 }
+
+/* Card-level takip butonu (sağ üst köşede) */
+.cardFollowBtn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  background: #222;
+  transition: background 0.15s ease, transform 0.08s ease;
+  z-index: 40;
+}
+.cardFollowBtn:disabled { opacity: 0.6; cursor: wait; }
+.cardFollowBtn:hover { transform: translateY(-2px); }
+.cardFollowBtn.following { background: #ffecec; }
 
 /* Geri butonu */
 .backButton {
@@ -44,7 +66,7 @@
 /* Edit butonu (sağ üstte, geri butonunun simetrisi) */
 .editButton {
   position: absolute;
-  right: 16px;
+  right: 64px; /* cardFollowBtn ile çakışmayı önlemek için sağa kaydırıldı */
   top: 16px;
   background: #3a3a3a;
   color: #fff;
@@ -53,7 +75,7 @@
   border-radius: 10px;
   cursor: pointer;
   font-weight: 600;
-  z-index: 20;
+  z-index: 30;
 }
 .editButton:hover { background: #4a4a4a; }
 
@@ -79,7 +101,33 @@
   flex-shrink: 0;
   /* avatar'ın z-index'i geri butonun altında kalmasın, fakat buton üstte olmalı */
   z-index: 10;
+
+  /* avatar içinde absolute buton gerekiyorsa kullanılabilir; ama card-level buton tercih edildi */
+  position: relative;
 }
+
+/* (Eski avatar içi takip butonu sınıfı duruyor, kullanılmaya devam edilebilir) */
+/* Takip (kalp) butonu: avatar'ın sağ üst köşesine absolute yerleşir (kullanılmayacaksa etkisiz kalır) */
+.followBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  background: #222;
+  transition: background 0.15s ease, transform 0.08s ease;
+  z-index: 30;
+}
+.followBtn:disabled { opacity: 0.6; cursor: wait; }
+.followBtn:not(:disabled):hover { transform: translateY(-2px); }
+.following { background: #ffecec; }
 
 .avatar {
   width: 100%;
@@ -228,6 +276,10 @@
   .details {
     grid-template-columns: 1fr;
   }
+
+  /* Mobilde card üstündeki düğmeler için sağa kaydırma */
+  .editButton { right: 64px; }
+  .cardFollowBtn { top: 12px; right: 12px; width:40px; height:40px; }
 }
 
 /* (var olan stiller korunur; aşağıya kütüphane ile ilgili eklemeler) */

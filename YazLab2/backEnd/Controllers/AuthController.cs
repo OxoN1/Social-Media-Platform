@@ -55,6 +55,24 @@ namespace YazLab2.Controllers
             public JsonElement? ProfilResmiBase64 { get; set; } // string veya ["AAA..."]
         }
 
+        public class FollowModel
+        {
+            public string FollowerEmail { get; set; } // Takip edenin email'i
+            public string FollowingEmail { get; set; } // Takip edilenin email'i
+        }
+
+        // yardımcı: email'den kullanıcı id döner (bulamazsa null)
+        private int? GetUserIdByEmail(MySqlConnection connection, string email)
+        {
+            using (var cmd = new MySqlCommand("SELECT Id FROM Kullanici WHERE Email = @email LIMIT 1", connection))
+            {
+                cmd.Parameters.AddWithValue("@email", email);
+                var obj = cmd.ExecuteScalar();
+                if (obj == null) return null;
+                return Convert.ToInt32(obj);
+            }
+        }
+
         // yardımcı: JsonElement? içinden string döndür (array veya string desteği)
         private string JsonElementToString(JsonElement? el)
         {
@@ -520,6 +538,122 @@ namespace YazLab2.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { mesaj = "Hata: " + ex.Message });
+            }
+        }
+
+        [HttpPost("follow")]
+        public IActionResult TakipEt([FromBody] FollowModel model)
+        {
+            if (model == null || string.IsNullOrEmpty(model.FollowerEmail) || string.IsNullOrEmpty(model.FollowingEmail))
+                return BadRequest(new { mesaj = "Gereken veriler eksik." });
+
+            try
+            {
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
+                using (var connection = new MySqlConnection(connString))
+                {
+                    connection.Open();
+
+                    var followerId = GetUserIdByEmail(connection, model.FollowerEmail);
+                    var followingId = GetUserIdByEmail(connection, model.FollowingEmail);
+
+                    if (followerId == null || followingId == null)
+                        return NotFound(new { mesaj = "Kullanıcı(lar) bulunamadı." });
+
+                    // Aynı kayıt varsa tekrar ekleme
+                    using (var checkCmd = new MySqlCommand("SELECT COUNT(1) FROM Takip WHERE TakipEdenId = @follower AND TakipEdilenId = @following", connection))
+                    {
+                        checkCmd.Parameters.AddWithValue("@follower", followerId.Value);
+                        checkCmd.Parameters.AddWithValue("@following", followingId.Value);
+                        var exists = Convert.ToInt32(checkCmd.ExecuteScalar());
+                        if (exists > 0)
+                            return Ok(new { mesaj = "Zaten takip ediliyor." });
+                    }
+
+                    using (var insertCmd = new MySqlCommand("INSERT INTO Takip (TakipEdenId, TakipEdilenId) VALUES (@follower, @following)", connection))
+                    {
+                        insertCmd.Parameters.AddWithValue("@follower", followerId.Value);
+                        insertCmd.Parameters.AddWithValue("@following", followingId.Value);
+                        insertCmd.ExecuteNonQuery();
+                    }
+
+                    return Ok(new { mesaj = "Takip başarılı." });
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mesaj = "Sunucu hatası: " + ex.Message });
+            }
+        }
+
+        [HttpPost("unfollow")]
+        public IActionResult TakiptenCikar([FromBody] FollowModel model)
+        {
+            if (model == null || string.IsNullOrEmpty(model.FollowerEmail) || string.IsNullOrEmpty(model.FollowingEmail))
+                return BadRequest(new { mesaj = "Gereken veriler eksik." });
+
+            try
+            {
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
+                using (var connection = new MySqlConnection(connString))
+                {
+                    connection.Open();
+
+                    var followerId = GetUserIdByEmail(connection, model.FollowerEmail);
+                    var followingId = GetUserIdByEmail(connection, model.FollowingEmail);
+
+                    if (followerId == null || followingId == null)
+                        return NotFound(new { mesaj = "Kullanıcı(lar) bulunamadı." });
+
+                    using (var delCmd = new MySqlCommand("DELETE FROM Takip WHERE TakipEdenId = @follower AND TakipEdilenId = @following", connection))
+                    {
+                        delCmd.Parameters.AddWithValue("@follower", followerId.Value);
+                        delCmd.Parameters.AddWithValue("@following", followingId.Value);
+                        var affected = delCmd.ExecuteNonQuery();
+                        if (affected == 0)
+                            return Ok(new { mesaj = "Takip kaydı bulunamadı." });
+                    }
+
+                    return Ok(new { mesaj = "Takipten çıkıldı." });
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mesaj = "Sunucu hatası: " + ex.Message });
+            }
+        }
+
+        [HttpGet("is-following")]
+        public IActionResult IsFollowing([FromQuery] string followerEmail, [FromQuery] string followingEmail)
+        {
+            if (string.IsNullOrEmpty(followerEmail) || string.IsNullOrEmpty(followingEmail))
+                return BadRequest(new { mesaj = "Email parametreleri gerekli." });
+
+            try
+            {
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
+                using (var connection = new MySqlConnection(connString))
+                {
+                    connection.Open();
+
+                    var followerId = GetUserIdByEmail(connection, followerEmail);
+                    var followingId = GetUserIdByEmail(connection, followingEmail);
+
+                    if (followerId == null || followingId == null)
+                        return Ok(new { isFollowing = false }); // kullanıcı yoksa takip yok say
+
+                    using (var cmd = new MySqlCommand("SELECT COUNT(1) FROM Takip WHERE TakipEdenId = @follower AND TakipEdilenId = @following", connection))
+                    {
+                        cmd.Parameters.AddWithValue("@follower", followerId.Value);
+                        cmd.Parameters.AddWithValue("@following", followingId.Value);
+                        var exists = Convert.ToInt32(cmd.ExecuteScalar());
+                        return Ok(new { isFollowing = exists > 0 });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mesaj = "Sunucu hatası: " + ex.Message });
             }
         }
     }
