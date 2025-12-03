@@ -12,6 +12,25 @@ namespace YazLab2.Controllers
         private readonly IConfiguration _config;
         private readonly HttpClient _httpClient;
 
+        public class LikeRequest
+        {
+            public string Email { get; set; }
+            public string MovieId { get; set; }
+            public bool IsLiked { get; set; }
+        }
+        public class CommentRequest
+        {
+            public string Email { get; set; }
+            public string MovieId { get; set; }
+            public string Comment { get; set; }
+        }
+
+        public class RatingRequest
+        {
+            public string Email { get; set; }
+            public string MovieId { get; set; }
+            public double Rating { get; set; }
+        }
         public MoviesController(IConfiguration config)
         {
             _config = config;
@@ -82,5 +101,33 @@ namespace YazLab2.Controllers
 
             return Content(combined, "application/json");
         }
-    }
+
+        //Beğenme Fonksiyonu 
+        [HttpPost("like")]
+        public IActionResult LikeMovie([FromBody] LikeRequest request)
+        {
+            Console.WriteLine("GELEN VERİ:");
+            Console.WriteLine($"Email: {request.Email}, MovieId: {request.MovieId}, IsLiked: {request.IsLiked}");
+
+            return Ok(new { message = "OK" });
+        }
+    
+        [HttpPost("comment")]
+        public IActionResult CommentMovie([FromBody] CommentRequest request)
+        {
+            Console.WriteLine("GELEN YORUM VERİSİ:");
+            Console.WriteLine($"Email: {request.Email}, MovieId: {request.MovieId}, Comment: {request.Comment}");
+
+            return Ok(new { message = "Yorum alındı" });
+        }
+        
+        [HttpPost("rate")]
+        public IActionResult RateMovie([FromBody] RatingRequest request)
+        {
+            Console.WriteLine("GELEN PUAN VERİSİ:");
+            Console.WriteLine($"Email: {request.Email}, MovieId: {request.MovieId}, Rating: {request.Rating}");
+
+            return Ok(new { message = "Puan alındı" });
+        }
+    }   
 }

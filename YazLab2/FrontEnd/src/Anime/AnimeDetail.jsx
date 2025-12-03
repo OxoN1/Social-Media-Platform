@@ -8,6 +8,11 @@ function AnimeDetail() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [isLiked, setIsLiked] = useState(false)
+  const [showCommentBox, setShowCommentBox] = useState(false)
+  const [comment, setComment] = useState('')
+  const [userRating, setUserRating] = useState(0)
+  const [hoveredStar, setHoveredStar] = useState(0)
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -28,6 +33,98 @@ function AnimeDetail() {
     }
     fetchDetail()
   }, [id])
+
+  // Beğenme fonksiyonu
+  const handleLike = async () => {
+    const email = localStorage.getItem('userEmail')
+    if (!email) { 
+      alert('Lütfen giriş yapın.') 
+      return 
+    }
+
+    try {
+      const response = await fetch('http://localhost:5000/api/anime/like', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Email: email,
+          AnimeId: id,
+          IsLiked: !isLiked
+        })
+      })
+
+      if (!response.ok) throw new Error('Beğeni işlemi başarısız')
+      
+      setIsLiked(!isLiked)
+      alert(isLiked ? 'Beğeni kaldırıldı' : 'Anime beğenildi!')
+    } catch (err) {
+      console.error(err)
+      alert('Beğeni işlemi başarısız: ' + (err.message || err))
+    }
+  }
+
+  // Yorum gönderme fonksiyonu
+  const handleSubmitComment = async () => {
+    const email = localStorage.getItem('userEmail')
+    if (!email) { 
+      alert('Lütfen giriş yapın.') 
+      return 
+    }
+    if (!comment.trim()) {
+      alert('Lütfen bir yorum yazın.')
+      return
+    }
+
+    try {
+      const response = await fetch('http://localhost:5000/api/anime/comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Email: email,
+          AnimeId: id,
+          Comment: comment
+        })
+      })
+
+      if (!response.ok) throw new Error('Yorum gönderilemedi')
+      
+      alert('Yorum başarıyla eklendi!')
+      setComment('')
+      setShowCommentBox(false)
+    } catch (err) {
+      console.error(err)
+      alert('Yorum gönderme başarısız: ' + (err.message || err))
+    }
+  }
+
+  // Puan verme fonksiyonu
+  const handleRating = async (rating) => {
+    const email = localStorage.getItem('userEmail')
+    if (!email) { 
+      alert('Lütfen giriş yapın.') 
+      return 
+    }
+
+    try {
+      const response = await fetch('http://localhost:5000/api/anime/rate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Email: email,
+          AnimeId: id,
+          Rating: rating
+        })
+      })
+
+      if (!response.ok) throw new Error('Puanlama başarısız')
+      
+      setUserRating(rating)
+      alert(`Anime ${rating} yıldız ile puanlandı!`)
+    } catch (err) {
+      console.error(err)
+      alert('Puanlama başarısız: ' + (err.message || err))
+    }
+  }
 
   const ensureLibraryEntry = async (durum) => {
     const email = localStorage.getItem('userEmail')
@@ -138,6 +235,97 @@ function AnimeDetail() {
             <button className="primaryBtn" onClick={() => ensureLibraryEntry(1)}>İzledim</button>
             <button className="secondaryBtn" onClick={() => ensureLibraryEntry(2)}>İzleyeceğim</button>
           </div>
+
+          {/* Beğenme, Yorum ve Puan Verme Butonları */}
+          <div className="interactionSection">
+            {/* Beğenme Butonu */}
+            <button 
+              className="likeButton" 
+              onClick={handleLike}
+              title={isLiked ? 'Beğeniyi Kaldır' : 'Beğen'}
+            >
+              <svg 
+                className="likeIcon" 
+                viewBox="0 0 24 24" 
+                fill={isLiked ? '#ff3b30' : 'none'}
+                stroke={isLiked ? '#ff3b30' : '#fff'}
+                strokeWidth="2"
+              >
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              {isLiked ? 'Beğenildi' : 'Beğen'}
+            </button>
+
+            {/* Yorum Butonu */}
+            <button 
+              className="commentButton" 
+              onClick={() => setShowCommentBox(!showCommentBox)}
+              title="Yorum Yap"
+            >
+              <svg 
+                className="commentIcon" 
+                viewBox="0 0 24 24" 
+                fill="none"
+                stroke="#fff"
+                strokeWidth="2"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              Yorum Yap
+            </button>
+
+            {/* Puan Verme */}
+            <div className="ratingSection">
+              <span className="ratingLabel">Puanla:</span>
+              <div className="stars">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <svg
+                    key={star}
+                    className="starIcon"
+                    viewBox="0 0 24 24"
+                    fill={star <= (hoveredStar || userRating) ? '#ffd700' : 'none'}
+                    stroke="#ffd700"
+                    strokeWidth="2"
+                    onClick={() => handleRating(star)}
+                    onMouseEnter={() => setHoveredStar(star)}
+                    onMouseLeave={() => setHoveredStar(0)}
+                  >
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                  </svg>
+                ))}
+              </div>
+              {userRating > 0 && (
+                <span className="ratingValue">({userRating}/5)</span>
+              )}
+            </div>
+          </div>
+
+          {/* Yorum Kutusu */}
+          {showCommentBox && (
+            <div className="commentBox">
+              <textarea
+                className="commentTextarea"
+                placeholder="Yorumunuzu yazın..."
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows="4"
+              />
+              <div className="commentActions">
+                <button className="submitCommentBtn" onClick={handleSubmitComment}>
+                  Gönder
+                </button>
+                <button 
+                  className="cancelCommentBtn" 
+                  onClick={() => {
+                    setShowCommentBox(false)
+                    setComment('')
+                  }}
+                >
+                  İptal
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

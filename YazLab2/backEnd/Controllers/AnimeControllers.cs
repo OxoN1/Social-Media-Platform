@@ -9,6 +9,27 @@ public class AnimeController : ControllerBase
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _config;
 
+    public class LikeRequest
+    {
+        public string Email { get; set; }
+        public string AnimeId { get; set; }
+        public bool IsLiked { get; set; }
+    }
+    
+    public class CommentRequest
+    {
+        public string Email { get; set; }
+        public string AnimeId { get; set; }
+        public string Comment { get; set; }
+    }
+
+    public class RatingRequest
+    {
+        public string Email { get; set; }
+        public string AnimeId { get; set; }
+        public double Rating { get; set; }
+    }
+
     public AnimeController(IHttpClientFactory httpClientFactory, IConfiguration config)
     {
         _httpClient = httpClientFactory.CreateClient();
@@ -87,5 +108,33 @@ public class AnimeController : ControllerBase
         }
 
         return StatusCode((int)response.StatusCode, "Öneriler alınamadı.");
+    }
+
+    // Beğenme Fonksiyonu
+    [HttpPost("like")]
+    public IActionResult LikeAnime([FromBody] LikeRequest request)
+    {
+        Console.WriteLine("GELEN VERİ:");
+        Console.WriteLine($"Email: {request.Email}, AnimeId: {request.AnimeId}, IsLiked: {request.IsLiked}");
+
+        return Ok(new { message = "OK" });
+    }
+
+    [HttpPost("comment")]
+    public IActionResult CommentAnime([FromBody] CommentRequest request)
+    {
+        Console.WriteLine("GELEN YORUM VERİSİ:");
+        Console.WriteLine($"Email: {request.Email}, AnimeId: {request.AnimeId}, Comment: {request.Comment}");
+
+        return Ok(new { message = "Yorum alındı" });
+    }
+    
+    [HttpPost("rate")]
+    public IActionResult RateAnime([FromBody] RatingRequest request)
+    {
+        Console.WriteLine("GELEN PUAN VERİSİ:");
+        Console.WriteLine($"Email: {request.Email}, AnimeId: {request.AnimeId}, Rating: {request.Rating}");
+
+        return Ok(new { message = "Puan alındı" });
     }
 }

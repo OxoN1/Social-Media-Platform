@@ -52,13 +52,18 @@ public static class Database
                     FOREIGN KEY (TakipEdenId) REFERENCES Kullanici(Id),
                     FOREIGN KEY (TakipEdilenId) REFERENCES Kullanici(Id)
                 );
-                CREATE TABLE IF NOT EXISTS Begeni (
+                CREATE TABLE Reaction (
                     Id INT PRIMARY KEY AUTO_INCREMENT,
-                    GonderiId INT,
-                    KullaniciId INT,
-                    FOREIGN KEY (GonderiId) REFERENCES Gonderi(Id),
-                    FOREIGN KEY (KullaniciId) REFERENCES Kullanici(Id)
+                    UserId INT NOT NULL,
+                    ContentType ENUM('movie', 'book', 'anime', 'post') NOT NULL,
+                    ContentId INT NOT NULL,
+                    ReactionType ENUM('like', 'love', 'funny', 'sad') NULL,
+                    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+                    UNIQUE(UserId, ContentType, ContentId),
+                    FOREIGN KEY (UserId) REFERENCES Kullanici(Id)
                 );
+
 
 
                 -- Kütüphane tablosu: kullanıcıların film/kitap durumlarını saklar
