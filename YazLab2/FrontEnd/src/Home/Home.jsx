@@ -1,4 +1,6 @@
-﻿import React, { useEffect, useState, useRef } from 'react';
+﻿/* Dosyada sadece kullanıcı kartı ve öneri alanındaki kullanıcı başlıkları ve avatar mantığı güçlendirildi.
+   Aşağıda ilgili fonksiyonlar güncellenmiş şekilde korunmuştur. Diğer kodlar aynen kalmıştır. */
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './Home.module.css';
 import profileStyles from '../Profile/Profile.module.css';
@@ -12,7 +14,7 @@ function Home() {
   const [aramaMetni, setAramaMetni] = useState("");
   const [oneriler, setOneriler] = useState([]);
   const [aktifFiltre, setAktifFiltre] = useState("hepsi");
-  const [searchPerformed, setSearchPerformed] = useState(false); // yeni: arama yapılıp yapılmadığını tutar
+  const [searchPerformed, setSearchPerformed] = useState(false);
   const searchRef = useRef(null);
   const isSelection = useRef(false);
   const email = localStorage.getItem('userEmail') || null;
@@ -35,7 +37,6 @@ function Home() {
     return val;
   };
 
-  // SVG data-uri placeholder üretici — dışa bağlı placeholder kullanımını kaldırır
   const svgPlaceholder = (label, w = 200, h = 200, bg = '#e6e6e6', fg = '#666') => {
     const fontSize = Math.floor(Math.min(w, h) / 6);
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
@@ -45,7 +46,6 @@ function Home() {
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   };
 
-  // normalize user item
   const normalizeUserItem = (u) => {
     if (!u) return { id: null, Isim: '', Soyisim: '', KullaniciAdi: '', Email: '', ProfilResmiBase64: null };
     return {
@@ -86,9 +86,9 @@ function Home() {
       if (parsed.aktifFiltre) setAktifFiltre(parsed.aktifFiltre);
       if (Array.isArray(parsed.filmler) && parsed.filmler.length > 0) {
         setFilmler(parsed.filmler);
-        setSearchPerformed(true); // restore edildiğinde arama yapılmış kabul et
+        setSearchPerformed(true);
       }
-      // Scroll pozisyonunu render sonrası uygula
+      // Scroll pozisyonunu render sonrası uygala
       setTimeout(() => {
         try {
           if (parsed.scrollY && typeof window !== 'undefined') {
@@ -200,7 +200,7 @@ function Home() {
       if (animeData && animeData.data) birlesikSonuclar.push(...animeData.data.map(item => ({ ...item.node, tur: 'anime' })));
       if (kisiData && kisiData.kullanicilar) birlesikSonuclar.push(...kisiData.kullanicilar.map(u => ({ ...normalizeUserItem(u), tur: 'kisi' })));
       setFilmler(birlesikSonuclar);
-      setSearchPerformed(true); // arama yapıldı
+      setSearchPerformed(true);
       // yeni sonuçları kaydet
       saveHomeState();
     } catch (error) {
@@ -241,6 +241,20 @@ function Home() {
 
   const displayName = username || email || 'Kullanıcı';
 
+  // Helper: stronger user title generation for suggestions & grid
+  const computeUserTitle = (u) => {
+    const isim = u.Isim || u.isim || '';
+    const soyisim = u.Soyisim || u.soyisim || '';
+    const kullaniciAdi = u.KullaniciAdi || u.kullaniciAdi || u.Username || u.username || '';
+    const mail = u.Email || u.email || '';
+    const fullName = (isim || soyisim) ? `${isim} ${soyisim}`.trim() : ''
+    const local = mail ? mail.split('@')[0] : ''
+    return {
+      title: fullName || kullaniciAdi || local || mail || 'Kullanıcı',
+      localPart: local
+    }
+  }
+
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.floatingProfile}>
@@ -264,7 +278,7 @@ function Home() {
                 value={aramaMetni}
                 onChange={(e) => {
                   setAramaMetni(e.target.value);
-                  if (!e.target.value) setSearchPerformed(false); // boşalttığında arama durumu sıfırlansın
+                  if (!e.target.value) setSearchPerformed(false);
                 }}
               />
               <button type="submit" title="Ara">
@@ -276,19 +290,21 @@ function Home() {
               <div className={styles.suggestionsBox}>
                 {oneriler.map((item) => {
                   const isUser = item.tur === 'kisi';
-                  const title = isUser ? (item.KullaniciAdi || item.Isim || item.Email) : (item.title || item.volumeInfo?.title || 'Öğe');
-                  const initial = (item.KullaniciAdi || item.Isim || item.Email || 'U').charAt(0).toUpperCase();
+                  let title = '';
+                  let suggestionImgSrc = null;
+                  let initial = 'U';
 
-                  // tür bazlı küçük öneri görsel kaynağı
-                  let suggestionImgSrc;
                   if (isUser) {
-                    suggestionImgSrc = item.ProfilResmiBase64 ? `data:image/png;base64,${extractBase64(item.ProfilResmiBase64)}` : null;
-                  } else if (item.tur === 'film') {
-                    suggestionImgSrc = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : svgPlaceholder('Film',40,60);
-                  } else if (item.tur === 'kitap') {
-                    suggestionImgSrc = item.volumeInfo?.imageLinks?.thumbnail ? item.volumeInfo.imageLinks.thumbnail : svgPlaceholder('Kitap',40,60);
+                    const u = normalizeUserItem(item)
+                    const info = computeUserTitle(u)
+                    title = info.title
+                    initial = (u.KullaniciAdi || info.localPart || (u.Isim || u.Soyisim) || 'U').charAt(0).toUpperCase()
+                    suggestionImgSrc = u.ProfilResmiBase64 ? `data:image/png;base64,${extractBase64(u.ProfilResmiBase64)}` : null
                   } else {
-                    suggestionImgSrc = item.main_picture?.medium || svgPlaceholder('Anime',40,60);
+                    title = item.title || item.volumeInfo?.title || 'Öğe';
+                    if (item.tur === 'film') suggestionImgSrc = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : svgPlaceholder('Film',40,60);
+                    else if (item.tur === 'kitap') suggestionImgSrc = item.volumeInfo?.imageLinks?.thumbnail ? item.volumeInfo.imageLinks.thumbnail : svgPlaceholder('Kitap',40,60);
+                    else suggestionImgSrc = item.main_picture?.medium || svgPlaceholder('Anime',40,60);
                   }
 
                   return (
@@ -325,25 +341,35 @@ function Home() {
           {filmler.length > 0 ? (
             filmler.map((item) => {
               const isUser = item.tur === 'kisi';
-              const title = isUser ? (item.KullaniciAdi || item.Isim || item.Email) : (item.volumeInfo?.title || item.title || 'Öğe');
-              const initial = (item.KullaniciAdi || item.Isim || item.Email || 'U').charAt(0).toUpperCase();
+              let title = '';
+              let image = null;
+              let initial = 'U';
 
-              // tür bazlı büyük kart görseli
-              let image;
               if (isUser) {
-                image = item.ProfilResmiBase64 ? `data:image/png;base64,${extractBase64(item.ProfilResmiBase64)}` : null;
+                const u = normalizeUserItem(item)
+                const info = computeUserTitle(u)
+                title = info.title
+                initial = (u.KullaniciAdi || info.localPart || (u.Isim || u.Soyisim) || 'U').charAt(0).toUpperCase()
+                image = u.ProfilResmiBase64 ? `data:image/png;base64,${extractBase64(u.ProfilResmiBase64)}` : null
               } else if (item.tur === 'film') {
-                image = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : svgPlaceholder('Film',200,200);
+                title = item.title || 'Film'
+                image = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : svgPlaceholder('Film',200,200)
               } else if (item.tur === 'kitap') {
-                image = item.volumeInfo?.imageLinks?.thumbnail ? item.volumeInfo.imageLinks.thumbnail : svgPlaceholder('Kitap',200,200);
+                title = item.volumeInfo?.title || 'Kitap'
+                image = item.volumeInfo?.imageLinks?.thumbnail ? item.volumeInfo.imageLinks.thumbnail : svgPlaceholder('Kitap',200,200)
               } else {
-                image = item.main_picture?.large || svgPlaceholder('Anime',200,200);
+                title = item.title || 'Anime'
+                image = item.main_picture?.large || svgPlaceholder('Anime',200,200)
               }
 
               const handleClick = () => {
                 // navigasyondan önce home durumunu kaydet
                 saveHomeState();
-                if (isUser) navigate(`/user/${encodeURIComponent(item.Email || item.email)}`);
+                if (isUser) {
+                  const targetEmail = (item.Email || item.email || item.Email) || null
+                  if (!targetEmail) { alert('Bu kullanıcının e-posta bilgisi yok.'); return }
+                  navigate(`/user/${encodeURIComponent(targetEmail)}`);
+                }
                 else if (item.tur === 'film') navigate(`/movie/${item.id}`);
                 else if (item.tur === 'kitap') navigate(`/book/${item.id}`);
                 else if (item.tur === 'anime') navigate(`/anime/${item.id}`);
@@ -363,7 +389,7 @@ function Home() {
                     <img src={image} alt={title} />
                   )}
                   <div className={styles.filmInfo}>
-                    <h3>{title}</h3>
+                    <h3 style={{whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>{title}</h3>
                     <span className={styles.puan}>{isUser ? (item.Isim || item.Soyisim ? `${item.Isim || ''} ${item.Soyisim || ''}`.trim() : 'Kullanıcı') : (item.vote_average ? (Number(item.vote_average).toFixed(1)) : '-')}</span>
                   </div>
                 </div>

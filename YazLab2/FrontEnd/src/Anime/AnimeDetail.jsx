@@ -83,6 +83,61 @@ function AnimeDetail() {
     fetchAllData()
   }, [id])
 
+  // --- Yeni: ensureLibraryEntry (Anime için) ---
+  const ensureLibraryEntry = async (durum) => {
+    const email = localStorage.getItem('userEmail')
+    if (!email) { alert('Lütfen giriş yapın.'); return }
+    if (!data) { alert('Anime bilgisi eksik'); return }
+
+    try {
+      // 1) Mevcut kütüphaneyi çek
+      const listRes = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
+      if (!listRes.ok) throw new Error('Kütüphane alınamadı')
+      const listJson = await listRes.json()
+      const items = listJson.kutuphane || []
+
+      // Anime kontrolü (ExternalId ve MediaType=anime)
+      const anime = data
+      const existing = items.find(i => String(i.ExternalId) === String(anime.id) && (String(i.MediaType || '').toLowerCase() === 'anime'))
+
+      if (existing) {
+        // Varsa durumunu güncelle
+        const updRes = await fetch('http://localhost:5000/api/library/update-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ Email: email, EntryId: existing.Id, Durum: durum })
+        })
+        const updBody = await updRes.json().catch(()=>null)
+        if (!updRes.ok) throw new Error(updBody?.mesaj || 'Güncelleme hatası')
+        alert('Anime durumu güncellendi.')
+      } else {
+        // Yoksa yeni ekle
+        const payload = {
+          Email: email,
+          ExternalId: String(anime.id),
+          MediaType: 'anime',
+          Baslik: anime.title || anime.name || 'Başlıksız',
+          PosterUrl: anime.main_picture?.large || anime.main_picture?.medium || null,
+          Durum: durum,
+          Metadata: JSON.stringify(anime)
+        }
+
+        const addRes = await fetch('http://localhost:5000/api/library/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        const addBody = await addRes.json().catch(()=>null)
+        if (!addRes.ok) throw new Error(addBody?.mesaj || 'Ekleme hatası')
+        alert('Kütüphaneye eklendi.')
+      }
+    } catch (err) {
+      console.error('ensureLibraryEntry error', err)
+      alert('İşlem başarısız: ' + (err.message || err))
+    }
+  }
+  // --- /ensureLibraryEntry ---
+
   // Beğenme fonksiyonu (aynı)
   const handleLike = async () => {
     const email = localStorage.getItem('userEmail')

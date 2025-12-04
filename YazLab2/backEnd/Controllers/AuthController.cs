@@ -767,5 +767,131 @@ namespace YazLab2.Controllers
                 return StatusCode(500, new { mesaj = "Sunucu hatası: " + ex.Message });
             }
         }
+
+        // Yeni: bir kullanıcının takipçilerini döner (TakipEdenler)
+        [HttpGet("followers")]
+        public IActionResult Followers([FromQuery] string email)
+        {
+            if (string.IsNullOrEmpty(email))
+                return BadRequest(new { mesaj = "Email gerekli." });
+
+            try
+            {
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
+                using (var connection = new MySqlConnection(connString))
+                {
+                    connection.Open();
+
+                    // hedef kullanıcının Id'sini bul
+                    var targetId = GetUserIdByEmail(connection, email);
+                    if (targetId == null)
+                        return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
+
+                    var results = new List<object>();
+                    string sql = @"
+                        SELECT k.Id, k.Isim, k.Soyisim, k.KullaniciAdi, k.Email, k.ProfilResmi
+                        FROM Takip t
+                        INNER JOIN Kullanici k ON t.TakipEdenId = k.Id
+                        WHERE t.TakipEdilenId = @id
+                        LIMIT 1000";
+
+                    using (var cmd = new MySqlCommand(sql, connection))
+                    {
+                        cmd.Parameters.AddWithValue("@id", targetId.Value);
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string profilBase64 = null;
+                                if (!reader.IsDBNull(reader.GetOrdinal("ProfilResmi")))
+                                {
+                                    var bytes = (byte[])reader["ProfilResmi"];
+                                    profilBase64 = Convert.ToBase64String(bytes);
+                                }
+
+                                results.Add(new
+                                {
+                                    Id = reader["Id"],
+                                    Isim = reader["Isim"],
+                                    Soyisim = reader["Soyisim"],
+                                    KullaniciAdi = reader["KullaniciAdi"],
+                                    Email = reader["Email"],
+                                    ProfilResmiBase64 = profilBase64
+                                });
+                            }
+                        }
+                    }
+
+                    return Ok(new { takipciler = results });
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mesaj = "Sunucu hatası: " + ex.Message });
+            }
+        }
+
+        // Yeni: bir kullanıcının takip ettiklerini döner (TakipEdilenler)
+        [HttpGet("following")]
+        public IActionResult Following([FromQuery] string email)
+        {
+            if (string.IsNullOrEmpty(email))
+                return BadRequest(new { mesaj = "Email gerekli." });
+
+            try
+            {
+                string connString = _config.GetConnectionString("MyDatabaseConnection");
+                using (var connection = new MySqlConnection(connString))
+                {
+                    connection.Open();
+
+                    // hedef kullanıcının Id'sini bul
+                    var userId = GetUserIdByEmail(connection, email);
+                    if (userId == null)
+                        return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
+
+                    var results = new List<object>();
+                    string sql = @"
+                        SELECT k.Id, k.Isim, k.Soyisim, k.KullaniciAdi, k.Email, k.ProfilResmi
+                        FROM Takip t
+                        INNER JOIN Kullanici k ON t.TakipEdilenId = k.Id
+                        WHERE t.TakipEdenId = @id
+                        LIMIT 1000";
+
+                    using (var cmd = new MySqlCommand(sql, connection))
+                    {
+                        cmd.Parameters.AddWithValue("@id", userId.Value);
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string profilBase64 = null;
+                                if (!reader.IsDBNull(reader.GetOrdinal("ProfilResmi")))
+                                {
+                                    var bytes = (byte[])reader["ProfilResmi"];
+                                    profilBase64 = Convert.ToBase64String(bytes);
+                                }
+
+                                results.Add(new
+                                {
+                                    Id = reader["Id"],
+                                    Isim = reader["Isim"],
+                                    Soyisim = reader["Soyisim"],
+                                    KullaniciAdi = reader["KullaniciAdi"],
+                                    Email = reader["Email"],
+                                    ProfilResmiBase64 = profilBase64
+                                });
+                            }
+                        }
+                    }
+
+                    return Ok(new { takipEdilenler = results });
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mesaj = "Sunucu hatası: " + ex.Message });
+            }
+        }
     }
 }

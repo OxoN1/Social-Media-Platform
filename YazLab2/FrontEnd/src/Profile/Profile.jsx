@@ -398,6 +398,10 @@ function Profile() {
   if (loading) return <div className={styles.center}>Yükleniyor...</div>
   if (!user) return <div className={styles.center}>Kullanıcı bulunamadı.</div>
 
+  const gotoList = (type) => {
+    navigate(`/user/${encodeURIComponent(user.Email)}/${type}`)
+  }
+
   return (
     <div className={styles.center}>
       <div className={styles.card}>
@@ -416,10 +420,14 @@ function Profile() {
             <h2 className={styles.name}>{(user.Isim || '') + ' ' + (user.Soyisim || '')}</h2>
             <div className={styles.handle}>@{user.KullaniciAdi || '-'}</div>
 
-            {/* Takip sayıları */}
+            {/* Takip sayıları (tıklanabilir) */}
             <div style={{display:'flex', gap:12, marginTop:8, color:'#ddd', fontSize:13}}>
-              <div><strong style={{color:'#fff'}}>{user.FollowerCount ?? 0}</strong> Takipçi</div>
-              <div><strong style={{color:'#fff'}}>{user.FollowingCount ?? 0}</strong> Takip</div>
+              <button onClick={() => gotoList('followers')} style={{background:'transparent', border:'none', color:'#ddd', cursor:'pointer', padding:0}}>
+                <strong style={{color:'#fff'}}>{user.FollowerCount ?? 0}</strong> Takipçi
+              </button>
+              <button onClick={() => gotoList('following')} style={{background:'transparent', border:'none', color:'#ddd', cursor:'pointer', padding:0}}>
+                <strong style={{color:'#fff'}}>{user.FollowingCount ?? 0}</strong> Takip
+              </button>
             </div>
           </div>
         </div>

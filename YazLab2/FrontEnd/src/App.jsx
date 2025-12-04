@@ -10,6 +10,7 @@ import BookDetail from "./Book/BookDetail";
 import AnimeDetail from "./Anime/AnimeDetail";
 import UserProfile from "./Profile/UserProfile";
 import ListPage from "./Lists/ListPage"; // yeni
+import FollowersPage from "./Profile/FollowersPage"; // yeni
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
       <Route path="/home" element={<Home />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/user/:email" element={<UserProfile />} />
+      <Route path="/user/:email/:listType" element={<FollowersPage />} />
       <Route path="/movie/:id" element={<MovieDetail />} />
       <Route path="/book/:id" element={<BookDetail />} />
       <Route path="/anime/:id" element={<AnimeDetail />} />

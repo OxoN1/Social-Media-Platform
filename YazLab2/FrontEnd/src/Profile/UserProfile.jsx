@@ -46,6 +46,7 @@ function UserProfile() {
           Email: raw.Email || raw.email || email,
           DogumTarihi: raw.DogumTarihi || raw.dogumTarihi || null,
           ProfilResmiBase64: raw.ProfilResmiBase64 || raw.profilResmiBase64 || raw.profilResmi || null,
+          Biyografi: raw.Biyografi ?? raw.biyografi ?? null,
           FollowerCount: Number(raw.FollowerCount ?? raw.followerCount ?? raw.TakipciSayisi ?? null) || 0,
           FollowingCount: Number(raw.FollowingCount ?? raw.followingCount ?? raw.TakipEdilenSayisi ?? null) || 0
         }
@@ -124,6 +125,10 @@ function UserProfile() {
   const currentEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null
   const showFollow = currentEmail && currentEmail !== email
 
+  const gotoList = (type) => {
+    navigate(`/user/${encodeURIComponent(email)}/${type}`)
+  }
+
   return (
     <div className={styles.center}>
       <div className={styles.card}>
@@ -158,10 +163,14 @@ function UserProfile() {
               <div className={styles.handle}>@{user.KullaniciAdi || '-'}</div>
             </div>
 
-            {/* Takip sayıları */}
+            {/* Takip sayıları (tıklanabilir) */}
             <div style={{display:'flex', gap:12, marginTop:8, color:'#ddd', fontSize:13}}>
-              <div><strong style={{color:'#fff'}}>{user.FollowerCount ?? 0}</strong> Takipçi</div>
-              <div><strong style={{color:'#fff'}}>{user.FollowingCount ?? 0}</strong> Takip</div>
+              <button onClick={() => gotoList('followers')} style={{background:'transparent', border:'none', color:'#ddd', cursor:'pointer', padding:0}}>
+                <strong style={{color:'#fff'}}>{user.FollowerCount ?? 0}</strong> Takipçi
+              </button>
+              <button onClick={() => gotoList('following')} style={{background:'transparent', border:'none', color:'#ddd', cursor:'pointer', padding:0}}>
+                <strong style={{color:'#fff'}}>{user.FollowingCount ?? 0}</strong> Takip
+              </button>
             </div>
           </div>
         </div>
@@ -174,6 +183,16 @@ function UserProfile() {
           <div className={styles.row}>
             <div className={styles.label}>Doğum</div>
             <div className={styles.value}>{user.DogumTarihi ? String(user.DogumTarihi).split('T')[0] : '-'}</div>
+          </div>
+        </div>
+
+        {/* Biyografi kartı eklendi */}
+        <div className={styles.libraryCard} style={{marginTop:12}}>
+          <div className={styles.libraryHeader}>
+            <strong>Biyografi</strong>
+          </div>
+          <div className={styles.bioDisplay}>
+            {user.Biyografi ? user.Biyografi : <span style={{color:'#999'}}>Henüz biyografi yok.</span>}
           </div>
         </div>
 
