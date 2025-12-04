@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration; 
 using System.Net.Http;
 using System.Threading.Tasks;
+using MySql.Data.MySqlClient;
 
 namespace YazLab2.Controllers
 {
@@ -106,28 +107,235 @@ namespace YazLab2.Controllers
         [HttpPost("like")]
         public IActionResult LikeMovie([FromBody] LikeRequest request)
         {
-            Console.WriteLine("GELEN VERİ:");
-            Console.WriteLine($"Email: {request.Email}, MovieId: {request.MovieId}, IsLiked: {request.IsLiked}");
+            try
+            {
+                string connStr = _config.GetConnectionString("MyConnection");
+                using (var conn = new MySqlConnection(connStr))
+                {
+                    conn.Open();
+                    
+                    // Kullanıcı ID'sini email'den bul
+                    var cmdUser = new MySqlCommand("SELECT Id FROM Kullanici WHERE Email = @email", conn);
+                    cmdUser.Parameters.AddWithValue("@email", request.Email);
+                    var userId = cmdUser.ExecuteScalar();
+                    
+                    if (userId == null)
+                        return BadRequest(new { message = "Kullanıcı bulunamadı" });
 
-            return Ok(new { message = "OK" });
+                    if (request.IsLiked)
+                    {
+                        // Beğeni ekle
+                        var cmdReaction = new MySqlCommand(@"
+                            INSERT INTO Reaction (UserId, ContentType, ContentId, ReactionType) 
+                            VALUES (@userId, 'movie', @contentId, 'like')
+                            ON DUPLICATE KEY UPDATE ReactionType = 'like'
+                        ", conn);
+                        
+                        cmdReaction.Parameters.AddWithValue("@userId", userId);
+                        cmdReaction.Parameters.AddWithValue("@contentId", request.MovieId);
+                        cmdReaction.ExecuteNonQuery();
+                    }
+                    else
+                    {
+                        // Beğeniyi kaldır
+                        var cmdDelete = new MySqlCommand(@"
+                            DELETE FROM Reaction 
+                            WHERE UserId = @userId AND ContentType = 'movie' AND ContentId = @contentId
+                        ", conn);
+                        
+                        cmdDelete.Parameters.AddWithValue("@userId", userId);
+                        cmdDelete.Parameters.AddWithValue("@contentId", request.MovieId);
+                        cmdDelete.ExecuteNonQuery();
+                    }
+                }
+                
+                return Ok(new { message = "Beğeni kaydedildi" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Hata: " + ex.Message });
+            }
         }
     
         [HttpPost("comment")]
         public IActionResult CommentMovie([FromBody] CommentRequest request)
         {
-            Console.WriteLine("GELEN YORUM VERİSİ:");
-            Console.WriteLine($"Email: {request.Email}, MovieId: {request.MovieId}, Comment: {request.Comment}");
+            try
+            {
+                string connStr = _config.GetConnectionString("MyConnection");
+                using (var conn = new MySqlConnection(connStr))
+                {
+                    conn.Open();
+                    
+                    // Kullanıcı ID'sini email'den bul
+                    var cmdUser = new MySqlCommand("SELECT Id FROM Kullanici WHERE Email = @email", conn);
+                    cmdUser.Parameters.AddWithValue("@email", request.Email);
+                    var userId = cmdUser.ExecuteScalar();
+                    
+                    if (userId == null)
+                        return BadRequest(new { message = "Kullanıcı bulunamadı" });
 
-            return Ok(new { message = "Yorum alındı" });
+                    // Yorum ekle
+                    var cmdComment = new MySqlCommand(@"
+                        INSERT INTO MediaComments (KullaniciId, MediaType, MediaId, Comment) 
+                        VALUES (@userId, 'movie', @mediaId, @comment)
+                    ", conn);
+                    
+                    cmdComment.Parameters.AddWithValue("@userId", userId);
+                    cmdComment.Parameters.AddWithValue("@mediaId", request.MovieId);
+                    cmdComment.Parameters.AddWithValue("@comment", request.Comment);
+                    cmdComment.ExecuteNonQuery();
+                }
+                
+                return Ok(new { message = "Yorum eklendi" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Hata: " + ex.Message });
+            }
         }
         
         [HttpPost("rate")]
         public IActionResult RateMovie([FromBody] RatingRequest request)
         {
-            Console.WriteLine("GELEN PUAN VERİSİ:");
-            Console.WriteLine($"Email: {request.Email}, MovieId: {request.MovieId}, Rating: {request.Rating}");
+            try
+            {
+                string connStr = _config.GetConnectionString("MyConnection");
+                using (var conn = new MySqlConnection(connStr))
+                {
+                    conn.Open();
+                    
+                    // Kullanıcı ID'sini email'den bul
+                    var cmdUser = new MySqlCommand("SELECT Id FROM Kullanici WHERE Email = @email", conn);
+                    cmdUser.Parameters.AddWithValue("@email", request.Email);
+                    var userId = cmdUser.ExecuteScalar();
+                    
+                    if (userId == null)
+                        return BadRequest(new { message = "Kullanıcı bulunamadı" });
 
-            return Ok(new { message = "Puan alındı" });
+                    // Puan ekle veya güncelle
+                    var cmdRating = new MySqlCommand(@"
+                        INSERT INTO MediaRatings (KullaniciId, MediaType, MediaId, Rating) 
+                        VALUES (@userId, 'movie', @mediaId, @rating)
+                        ON DUPLICATE KEY UPDATE Rating = @rating, UpdatedAt = CURRENT_TIMESTAMP
+                    ", conn);
+                    
+                    cmdRating.Parameters.AddWithValue("@userId", userId);
+                    cmdRating.Parameters.AddWithValue("@mediaId", request.MovieId);
+                    cmdRating.Parameters.AddWithValue("@rating", request.Rating);
+                    cmdRating.ExecuteNonQuery();
+                }
+                
+                return Ok(new { message = "Puan kaydedildi" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Hata: " + ex.Message });
+            }
+        }
+
+        // Kullanıcının film için mevcut durumunu getir (beğeni ve puan)
+        [HttpGet("{movieId}/user-status")]
+        public IActionResult GetUserStatus([FromRoute] string movieId, [FromQuery] string email)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(movieId))
+                    return Ok(new { isLiked = false, rating = 0 });
+
+                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                if (string.IsNullOrEmpty(connStr))
+                    return StatusCode(500, new { message = "Database bağlantı hatası" });
+
+                using (var conn = new MySqlConnection(connStr))
+                {
+                    conn.Open();
+                    
+                    // Kullanıcı ID'sini email'den bul
+                    var cmdUser = new MySqlCommand("SELECT Id FROM Kullanici WHERE Email = @email", conn);
+                    cmdUser.Parameters.AddWithValue("@email", email);
+                    var userId = cmdUser.ExecuteScalar();
+                    
+                    if (userId == null)
+                        return Ok(new { isLiked = false, rating = 0 });
+
+                    // Beğeni durumunu kontrol et
+                    var cmdLike = new MySqlCommand(@"
+                        SELECT COUNT(*) FROM Reaction 
+                        WHERE UserId = @userId AND ContentType = 'movie' AND ContentId = @movieId
+                    ", conn);
+                    cmdLike.Parameters.AddWithValue("@userId", userId);
+                    cmdLike.Parameters.AddWithValue("@movieId", movieId);
+                    var likeCount = Convert.ToInt32(cmdLike.ExecuteScalar());
+
+                    // Puan durumunu kontrol et
+                    var cmdRating = new MySqlCommand(@"
+                        SELECT Rating FROM MediaRatings 
+                        WHERE KullaniciId = @userId AND MediaType = 'movie' AND MediaId = @movieId
+                    ", conn);
+                    cmdRating.Parameters.AddWithValue("@userId", userId);
+                    cmdRating.Parameters.AddWithValue("@movieId", movieId);
+                    var ratingResult = cmdRating.ExecuteScalar();
+                    var rating = ratingResult != null ? Convert.ToDouble(ratingResult) : 0;
+
+                    return Ok(new { isLiked = likeCount > 0, rating = rating });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"GetUserStatus Error: {ex.Message}");
+                return Ok(new { isLiked = false, rating = 0 });
+            }
+        }
+
+        // Filmin tüm yorumlarını getir
+        [HttpGet("{movieId}/comments")]
+        public IActionResult GetComments([FromRoute] string movieId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(movieId))
+                    return Ok(new System.Collections.Generic.List<object>());
+
+                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                if (string.IsNullOrEmpty(connStr))
+                    return Ok(new System.Collections.Generic.List<object>());
+
+                using (var conn = new MySqlConnection(connStr))
+                {
+                    conn.Open();
+                    
+                    var cmdComments = new MySqlCommand(@"
+                        SELECT mc.Comment, mc.CreatedAt, k.Isim, k.Soyisim 
+                        FROM MediaComments mc
+                        INNER JOIN Kullanici k ON mc.KullaniciId = k.Id
+                        WHERE mc.MediaType = 'movie' AND mc.MediaId = @movieId
+                        ORDER BY mc.CreatedAt DESC
+                    ", conn);
+                    cmdComments.Parameters.AddWithValue("@movieId", movieId);
+
+                    var comments = new System.Collections.Generic.List<object>();
+                    using (var reader = cmdComments.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            comments.Add(new
+                            {
+                                comment = reader["Comment"].ToString(),
+                                createdAt = reader["CreatedAt"].ToString(),
+                                userName = $"{reader["Isim"]} {reader["Soyisim"]}"
+                            });
+                        }
+                    }
+
+                    return Ok(comments);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"GetComments Error: {ex.Message}");
+                return Ok(new System.Collections.Generic.List<object>());
+            }
         }
     }   
 }

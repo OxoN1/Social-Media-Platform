@@ -56,15 +56,42 @@ public static class Database
                     Id INT PRIMARY KEY AUTO_INCREMENT,
                     UserId INT NOT NULL,
                     ContentType ENUM('movie', 'book', 'anime', 'post') NOT NULL,
-                    ContentId INT NOT NULL,
+                    ContentId VARCHAR(100) NOT NULL,
                     ReactionType ENUM('like', 'love', 'funny', 'sad') NULL,
                     CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
 
                     UNIQUE(UserId, ContentType, ContentId),
-                    FOREIGN KEY (UserId) REFERENCES Kullanici(Id)
+                    FOREIGN KEY (UserId) REFERENCES Kullanici(Id) ON DELETE CASCADE
                 );
 
+                -- Yorumlar tablosu: kullanıcıların film/kitap/anime yorumları
+                CREATE TABLE IF NOT EXISTS MediaComments (
+                    Id INT PRIMARY KEY AUTO_INCREMENT,
+                    KullaniciId INT NOT NULL,
+                    MediaType ENUM('movie', 'book', 'anime') NOT NULL,
+                    MediaId VARCHAR(100) NOT NULL,
+                    Comment TEXT NOT NULL,
+                    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
+                    INDEX IX_MC_Kullanici (KullaniciId),
+                    INDEX IX_MC_Media (MediaType, MediaId),
+                    FOREIGN KEY (KullaniciId) REFERENCES Kullanici(Id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                -- Puanlar tablosu: kullanıcıların film/kitap/anime puanları
+                CREATE TABLE IF NOT EXISTS MediaRatings (
+                    Id INT PRIMARY KEY AUTO_INCREMENT,
+                    KullaniciId INT NOT NULL,
+                    MediaType ENUM('movie', 'book', 'anime') NOT NULL,
+                    MediaId VARCHAR(100) NOT NULL,
+                    Rating DECIMAL(2,1) NOT NULL CHECK (Rating >= 0 AND Rating <= 5),
+                    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+                    UNIQUE(KullaniciId, MediaType, MediaId),
+                    FOREIGN KEY (KullaniciId) REFERENCES Kullanici(Id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
                 -- Kütüphane tablosu: kullanıcıların film/kitap durumlarını saklar
                 CREATE TABLE IF NOT EXISTS `KullaniciKutuphanesi` (

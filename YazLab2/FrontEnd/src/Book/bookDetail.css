@@ -311,3 +311,63 @@
 .cancelCommentBtn:hover {
   background: rgba(255,255,255,0.05);
 }
+
+/* Yorumlar Bölümü */
+.commentsSection {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.commentsTitle {
+  font-size: 20px;
+  color: #fff;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.commentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.commentItem {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 16px;
+  transition: background 0.2s ease;
+}
+
+.commentItem:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+.commentHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.commentAuthor {
+  font-weight: 600;
+  color: #2196f3;
+  font-size: 14px;
+}
+
+.commentDate {
+  font-size: 12px;
+  color: #aaa;
+}
+
+.commentText {
+  color: #e0e0e0;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  word-wrap: break-word;
+}

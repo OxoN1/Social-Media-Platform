@@ -13,23 +13,63 @@ function MovieDetail() {
   const [comment, setComment] = useState('')
   const [userRating, setUserRating] = useState(0)
   const [hoveredStar, setHoveredStar] = useState(0)
+  const [comments, setComments] = useState([])
 
   useEffect(() => {
-    const fetchDetail = async () => {
+    const fetchAllData = async () => {
       setLoading(true)
+      setError(null)
+      
       try {
-        const res = await fetch(`http://localhost:5000/api/movies/detay/${id}`)
-        if (!res.ok) throw new Error('Detay alınamadı')
-        const json = await res.json()
-        setData(json)
+        // Film detayını getir
+        const detailRes = await fetch(`http://localhost:5000/api/movies/detay/${id}`)
+        if (!detailRes.ok) throw new Error('Detay alınamadı')
+        const detailJson = await detailRes.json()
+        setData(detailJson)
+
+        // Kullanıcı durumunu getir
+        const email = localStorage.getItem('userEmail')
+        if (email) {
+          try {
+            const statusRes = await fetch(`http://localhost:5000/api/movies/${id}/user-status?email=${encodeURIComponent(email)}`)
+            if (statusRes.ok) {
+              const status = await statusRes.json()
+              setIsLiked(status.isLiked || false)
+              setUserRating(status.rating || 0)
+            } else {
+              setIsLiked(false)
+              setUserRating(0)
+            }
+          } catch (err) {
+            console.error('Kullanıcı durumu alınamadı:', err)
+            setIsLiked(false)
+            setUserRating(0)
+          }
+        }
+
+        // Yorumları getir
+        try {
+          const commentsRes = await fetch(`http://localhost:5000/api/movies/${id}/comments`)
+          if (commentsRes.ok) {
+            const commentsData = await commentsRes.json()
+            setComments(Array.isArray(commentsData) ? commentsData : [])
+          } else {
+            setComments([])
+          }
+        } catch (err) {
+          console.error('Yorumlar alınamadı:', err)
+          setComments([])
+        }
+
       } catch (err) {
-        console.error(err)
+        console.error('Veri yükleme hatası:', err)
         setError(err.message || 'Hata')
       } finally {
         setLoading(false)
       }
     }
-    fetchDetail()
+
+    fetchAllData()
   }, [id])
 
   // Beğenme fonksiyonu
@@ -46,9 +86,9 @@ function MovieDetail() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: email,
-          movieId: id,
-          isLiked: !isLiked
+          Email: email,
+          MovieId: id,
+          IsLiked: !isLiked
         })
       })
 
@@ -91,6 +131,17 @@ function MovieDetail() {
       alert('Yorum başarıyla eklendi!')
       setComment('')
       setShowCommentBox(false)
+
+      // Yorumları yeniden yükle
+      try {
+        const res = await fetch(`http://localhost:5000/api/movies/${id}/comments`)
+        if (res.ok) {
+          const commentsData = await res.json()
+          setComments(Array.isArray(commentsData) ? commentsData : [])
+        }
+      } catch (err) {
+        console.error('Yorumlar yüklenemedi:', err)
+      }
     } catch (err) {
       console.error(err)
       alert('Yorum gönderme başarısız: ' + (err.message || err))
@@ -304,6 +355,32 @@ function MovieDetail() {
                 >
                   İptal
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* Yorumlar Bölümü */}
+          {comments.length > 0 && (
+            <div className={styles.commentsSection}>
+              <h3 className={styles.commentsTitle}>Yorumlar ({comments.length})</h3>
+              <div className={styles.commentsList}>
+                {comments.map((c, index) => (
+                  <div key={index} className={styles.commentItem}>
+                    <div className={styles.commentHeader}>
+                      <span className={styles.commentAuthor}>{c.userName}</span>
+                      <span className={styles.commentDate}>
+                        {new Date(c.createdAt).toLocaleDateString('tr-TR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                    <p className={styles.commentText}>{c.comment}</p>
+                  </div>
+                ))}
               </div>
             </div>
           )}
