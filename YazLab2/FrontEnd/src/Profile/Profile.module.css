@@ -219,6 +219,35 @@
   background: #232323;
   color: #fff;
   outline: none;
+  box-sizing: border-box;
+}
+
+/* Yeni: biyografi edit textarea için sabit yükseklik ve kaydırma; kullanıcı büyütmesine izin yok */
+.bioTextarea {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #232323;
+  color: #fff;
+  outline: none;
+  box-sizing: border-box;
+  min-height: 120px; /* başlangıç yüksekliği */
+  max-height: 200px; /* görünür olabilecek maks yüksekliği */
+  height: 140px; /* sabit görünüm yüksekliği */
+  resize: none; /* kullanıcı tarafından yeniden boyutlandırılmasın */
+  overflow-y: auto; /* içerik taşarsa kaydırma çıkacak */
+}
+
+/* Yeni: biyografi görüntüleme kartı; taşma ve çok uzun satırlar için kırma + kaydırma */
+.bioDisplay {
+  padding: 8px;
+  color: #ddd;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow-y: auto;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 /* Kaydet / İptal butonları */
@@ -280,6 +309,10 @@
   /* Mobilde card üstündeki düğmeler için sağa kaydırma */
   .editButton { right: 64px; }
   .cardFollowBtn { top: 12px; right: 12px; width:40px; height:40px; }
+
+  /* Mobilde biyografi kartı limitleri daha küçük olsun */
+  .bioDisplay { max-height: 140px; }
+  .bioTextarea { max-height: 160px; height: 120px; min-height: 100px; }
 }
 
 /* (var olan stiller korunur; aşağıya kütüphane ile ilgili eklemeler) */
@@ -398,4 +431,86 @@
   background: transparent;
   color: #f66;
   border: 1px solid rgba(255,0,0,0.08);
+}
+
+/* (mevcut dosya içeriği korunur; aşağıya modal/overlay stilleri eklendi) */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+}
+
+.modalCard {
+  background: #2c2c2c;
+  color: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  width: 420px;
+  max-width: calc(100% - 32px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  box-sizing: border-box;
+}
+
+.modalHeader {
+  font-weight: 800;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.modalField {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #1f1f1f;
+  color: #fff;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* deleteBtn var olan yerde kullanılıyor; küçük ayar */
+.deleteBtn {
+  background: transparent;
+  color: #f66;
+  border: 1px solid rgba(255,0,0,0.08);
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Liste bölümü için kaydırma */
+.listsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px; /* ihtiyaca göre artırılabilir */
+  overflow-y: auto;
+  padding-right: 8px; /* scrollbar'ın içerikle çakışmasını azaltır */
+}
+
+/* İnce, tema uyumlu scrollbar (WebKit) */
+.listsContainer::-webkit-scrollbar {
+  width: 10px;
+}
+.listsContainer::-webkit-scrollbar-track {
+  background: transparent;
+}
+.listsContainer::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.06);
+  border-radius: 8px;
+}
+.listsContainer::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.12);
 }

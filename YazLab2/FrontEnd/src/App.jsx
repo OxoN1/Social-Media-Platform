@@ -9,6 +9,7 @@ import MovieDetail from "./Movie/MovieDetail";
 import BookDetail from "./Book/BookDetail";
 import AnimeDetail from "./Anime/AnimeDetail";
 import UserProfile from "./Profile/UserProfile";
+import ListPage from "./Lists/ListPage"; // yeni
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
       <Route path="/movie/:id" element={<MovieDetail />} />
       <Route path="/book/:id" element={<BookDetail />} />
       <Route path="/anime/:id" element={<AnimeDetail />} />
+      <Route path="/lists/:id" element={<ListPage />} /> {/* yeni */}
     </Routes>
   );
 }

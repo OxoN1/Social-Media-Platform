@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from './Profile.module.css'
+import { fetchUserLists, createList, fetchListItems, deleteList, removeListItem } from '../ListsApi' // yeni
 
 function Profile() {
   const navigate = useNavigate()
@@ -13,13 +14,25 @@ function Profile() {
     Soyisim: '',
     KullaniciAdi: '',
     DogumTarihi: '',
-    ProfilResmiBase64: null
+    ProfilResmiBase64: null,
+    Biyografi: ''
   })
 
   // Kütüphane
   const [kutuphane, setKutuphane] = useState([])
   const [showLibraryMenu, setShowLibraryMenu] = useState(false)
   const [libraryFilter, setLibraryFilter] = useState(null) // 1..4 veya null
+
+  // Yeni: kullanıcı listeleri
+  const [lists, setLists] = useState([])
+  const [activeListItems, setActiveListItems] = useState([])
+  const [activeListId, setActiveListId] = useState(null)
+  const [showListsSection, setShowListsSection] = useState(true)
+
+  // Modal için
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [newListName, setNewListName] = useState('')
+  const [newListDesc, setNewListDesc] = useState('')
 
   const getField = (obj, ...keys) => {
     if (!obj) return undefined
@@ -58,24 +71,15 @@ function Profile() {
   }
 
   const normalizeEntry = (raw) => {
-    // raw beklenmedik tipte olabilir, önce null-check
     if (!raw) return null
-
     const entry = {}
-
-    // Id ve Durum -> güvenli sayı
     entry.Id = safeNumber(raw.Id) ?? safeNumber(raw.id) ?? null
     entry.Durum = safeNumber(raw.Durum) ?? safeNumber(raw.durum) ?? null
 
-    // Metadata: JSON string veya nesne olabilir
     let meta = null
     if (raw.Metadata !== undefined && raw.Metadata !== null) {
       try {
-        if (typeof raw.Metadata === 'string') {
-          meta = JSON.parse(raw.Metadata)
-        } else {
-          meta = raw.Metadata
-        }
+        meta = typeof raw.Metadata === 'string' ? JSON.parse(raw.Metadata) : raw.Metadata
       } catch {
         meta = raw.Metadata
       }
@@ -87,7 +91,6 @@ function Profile() {
       }
     }
 
-    // Baslik: öncelik doğrudan gönderilen Baslik, sonra metadata alanları
     const baslikFromRaw = raw.Baslik ?? raw.baslik ?? raw.Title ?? raw.title
     if (baslikFromRaw !== undefined && baslikFromRaw !== null) {
       entry.Baslik = String(baslikFromRaw)
@@ -97,7 +100,6 @@ function Profile() {
       entry.Baslik = 'Başlıksız'
     }
 
-    // PosterUrl: öncelik PosterUrl, sonra metadata.poster_path (TMDB)
     const posterRaw = raw.PosterUrl ?? raw.posterUrl ?? raw.poster
     if (posterRaw) {
       entry.PosterUrl = String(posterRaw)
@@ -109,7 +111,6 @@ function Profile() {
       entry.PosterUrl = null
     }
 
-    // Diğer alanları olduğu gibi al (gerekirse kullanılacak)
     entry.ExternalId = safeNumber(raw.ExternalId) ?? safeNumber(raw.externalId) ?? null
     entry.MediaType = raw.MediaType ?? raw.mediaType ?? 'movie'
     entry.Metadata = meta
@@ -136,12 +137,15 @@ function Profile() {
         const raw = data.kullanici || data || {}
 
         const normalized = {
-          Isim: getField(raw, 'Isim', 'isim', 'firstName', 'first_name') || '',
-          Soyisim: getField(raw, 'Soyisim', 'soyisim', 'lastName', 'last_name') || '',
-          KullaniciAdi: getField(raw, 'KullaniciAdi', 'kullaniciAdi', 'username', 'userName') || '',
-          Email: getField(raw, 'Email', 'email') || email,
-          DogumTarihi: getField(raw, 'DogumTarihi', 'dogumTarihi', 'dogum_tarihi') || '',
-          ProfilResmiBase64: getField(raw, 'ProfilResmiBase64', 'profilResmiBase64', 'profilResmi') || null
+          Isim: raw.Isim ?? raw.isim ?? raw.firstName ?? '',
+          Soyisim: raw.Soyisim ?? raw.soyisim ?? raw.lastName ?? '',
+          KullaniciAdi: raw.KullaniciAdi ?? raw.kullaniciAdi ?? raw.username ?? '',
+          Email: raw.Email ?? raw.email ?? email,
+          DogumTarihi: raw.DogumTarihi ?? raw.dogumTarihi ?? raw.dogum_tarihi ?? '',
+          ProfilResmiBase64: raw.ProfilResmiBase64 ?? raw.profilResmiBase64 ?? raw.profilResmi ?? null,
+          Biyografi: raw.Biyografi ?? raw.biyografi ?? '',
+          FollowerCount: safeNumber(raw.FollowerCount ?? raw.followerCount ?? raw.TakipciSayisi ?? null) ?? 0,
+          FollowingCount: safeNumber(raw.FollowingCount ?? raw.followingCount ?? raw.TakipEdilenSayisi ?? null) ?? 0
         }
 
         setUser(normalized)
@@ -150,7 +154,8 @@ function Profile() {
           Soyisim: normalized.Soyisim,
           KullaniciAdi: normalized.KullaniciAdi,
           DogumTarihi: normalized.DogumTarihi,
-          ProfilResmiBase64: normalized.ProfilResmiBase64
+          ProfilResmiBase64: normalized.ProfilResmiBase64,
+          Biyografi: normalized.Biyografi
         })
       } catch (err) {
         console.error(err)
@@ -164,7 +169,6 @@ function Profile() {
       try {
         const res = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
         if (!res.ok) {
-          // response text'i de al ve göster
           const txt = await res.text().catch(()=>null)
           throw new Error(txt || 'Kütüphane alınamadı')
         }
@@ -172,18 +176,27 @@ function Profile() {
         const rawList = data.kutuphane || []
         const normalizedList = rawList.map(normalizeEntry).filter(Boolean)
         setKutuphane(normalizedList)
-        console.debug('Kütüphane yüklendi:', normalizedList)
       } catch (err) {
         console.error('Kütüphane alınamadı', err)
         alert('Kütüphane alınamadı: ' + (err.message || err))
       }
     }
 
+    const fetchLists = async () => {
+      try {
+        const res = await fetchUserLists(email)
+        setLists(res.lists || [])
+      } catch (err) {
+        console.error('Listeler alınamadı', err)
+      }
+    }
+
     fetchProfile()
     fetchLibrary()
+    fetchLists()
   }, [email, navigate])
 
-  // Kütüphane filtreleme - kolay kullanım için frontend filtre uygula
+  // Kütüphane filtreleme
   const filteredKutuphane = libraryFilter ? kutuphane.filter(i => Number(i.Durum) === Number(libraryFilter)) : kutuphane
 
   const durums = {
@@ -194,12 +207,7 @@ function Profile() {
   }
 
   const toggleLibraryMenu = () => setShowLibraryMenu(v => !v)
-
-  const applyFilter = (durum) => {
-    setLibraryFilter(durum)
-    setShowLibraryMenu(false)
-  }
-
+  const applyFilter = (durum) => { setLibraryFilter(durum); setShowLibraryMenu(false) }
   const clearFilter = () => setLibraryFilter(null)
 
   const updateStatus = async (entryId, durum) => {
@@ -214,7 +222,6 @@ function Profile() {
       let body = null
       try { body = bodyText ? JSON.parse(bodyText) : null } catch { body = { mesaj: bodyText } }
       if (!res.ok) throw new Error(body?.mesaj || bodyText || 'Güncelleme hatası')
-      // Yenile
       const listRes = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
       if (!listRes.ok) throw new Error('Kütüphane alınamadı (güncelleme sonrası)')
       const data = await listRes.json()
@@ -240,11 +247,9 @@ function Profile() {
       try { body = bodyText ? JSON.parse(bodyText) : null } catch { body = { mesaj: bodyText } }
 
       if (!res.ok) {
-        // Backend'in döndürdüğü detay varsa göster
         throw new Error(body?.mesaj || bodyText || 'Silme hatası')
       }
 
-      // Yenile
       const listRes = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
       if (!listRes.ok) throw new Error('Kütüphane alınamadı (silme sonrası)')
       const data = await listRes.json()
@@ -284,7 +289,9 @@ function Profile() {
         Soyisim: form.Soyisim || undefined,
         KullaniciAdi: form.KullaniciAdi || undefined,
         DogumTarihi: form.DogumTarihi || undefined,
-        ProfilResmiBase64: form.ProfilResmiBase64 || undefined
+        ProfilResmiBase64: form.ProfilResmiBase64 || undefined,
+        // boş string -> null (sunucuya explicit null gönderirsek DB'de NULL atanır)
+        Biyografi: form.Biyografi === '' ? null : form.Biyografi
       }
 
       const res = await fetch('http://localhost:5000/api/auth/update-profile', {
@@ -309,7 +316,10 @@ function Profile() {
         KullaniciAdi: getField(raw, 'KullaniciAdi', 'kullaniciAdi', 'username') || '',
         Email: getField(raw, 'Email', 'email') || email,
         DogumTarihi: getField(raw, 'DogumTarihi', 'dogumTarihi') || '',
-        ProfilResmiBase64: getField(raw, 'ProfilResmiBase64', 'profilResmiBase64') || null
+        ProfilResmiBase64: getField(raw, 'ProfilResmiBase64', 'profilResmiBase64') || null,
+        Biyografi: getField(raw, 'Biyografi', 'biyografi') ?? '',
+        FollowerCount: safeNumber(raw.FollowerCount ?? raw.followerCount ?? 0) ?? 0,
+        FollowingCount: safeNumber(raw.FollowingCount ?? raw.followingCount ?? 0) ?? 0
       }
 
       setUser(updated)
@@ -318,13 +328,70 @@ function Profile() {
         Soyisim: updated.Soyisim,
         KullaniciAdi: updated.KullaniciAdi,
         DogumTarihi: updated.DogumTarihi,
-        ProfilResmiBase64: updated.ProfilResmiBase64
+        ProfilResmiBase64: updated.ProfilResmiBase64,
+        Biyografi: updated.Biyografi
       })
       setEditMode(false)
       alert(parsed?.mesaj || 'Profil başarıyla güncellendi.')
     } catch (err) {
       console.error('Güncelleme hatası:', err)
       alert('Güncelleme hatası: ' + (err.message || err))
+    }
+  }
+
+  // Modal: oluşturma gönder
+  const submitCreateList = async () => {
+    if (!newListName || !newListName.trim()) { alert('Liste adı gerekli'); return }
+    try {
+      const res = await createList(email, newListName.trim(), newListDesc?.trim() || null)
+      const json = await res.json().catch(()=>null)
+      if (!res.ok) throw new Error(json?.mesaj || 'Liste oluşturulamadı')
+      setShowCreateModal(false)
+      setNewListName('')
+      setNewListDesc('')
+      const all = await fetchUserLists(email)
+      setLists(all.lists || [])
+      alert('Liste oluşturuldu.')
+    } catch (err) {
+      console.error(err)
+      alert('Liste oluşturulamadı: ' + (err.message || err))
+    }
+  }
+
+  const openList = async (listId) => {
+    // eski davranışı kaldırdık; yeni sayfaya yönlendir
+    navigate(`/lists/${listId}`)
+  }
+
+  const handleDeleteList = async (listId) => {
+    if (!confirm('Bu listeyi silmek istediğinize emin misiniz?')) return
+    try {
+      const res = await deleteList(email, listId)
+      const json = await res.json().catch(()=>null)
+      if (!res.ok) throw new Error(json?.mesaj || 'Silme hatası')
+      alert('Liste silindi.')
+      const all = await fetchUserLists(email)
+      setLists(all.lists || [])
+      setActiveListId(null)
+      setActiveListItems([])
+    } catch (err) {
+      console.error(err)
+      alert('Liste silinemedi: ' + (err.message || err))
+    }
+  }
+
+  const handleRemoveListItem = async (itemId) => {
+    if (!confirm('Bu öğeyi listeden çıkarmak istiyor musunuz?')) return
+    try {
+      const res = await removeListItem(email, activeListId, itemId)
+      const json = await res.json().catch(()=>null)
+      if (!res.ok) throw new Error(json?.mesaj || 'Silme hatası')
+      alert('Öğe kaldırıldı.')
+      const res2 = await fetchListItems(email, activeListId)
+      setActiveListItems(res2.items || [])
+    } catch (err) {
+      console.error(err)
+      alert('Öğe kaldırılamadı: ' + (err.message || err))
     }
   }
 
@@ -348,22 +415,31 @@ function Profile() {
           <div className={styles.mainInfo}>
             <h2 className={styles.name}>{(user.Isim || '') + ' ' + (user.Soyisim || '')}</h2>
             <div className={styles.handle}>@{user.KullaniciAdi || '-'}</div>
+
+            {/* Takip sayıları */}
+            <div style={{display:'flex', gap:12, marginTop:8, color:'#ddd', fontSize:13}}>
+              <div><strong style={{color:'#fff'}}>{user.FollowerCount ?? 0}</strong> Takipçi</div>
+              <div><strong style={{color:'#fff'}}>{user.FollowingCount ?? 0}</strong> Takip</div>
+            </div>
           </div>
         </div>
 
         {editMode ? (
           <div className={styles.editForm}>
             <label className={styles.fieldLabel}>İsim</label>
-            <input className={styles.fieldInput} value={form.Isim} onChange={(e)=>handleChange('Isim', e.target.value)} />
+            <input className={styles.fieldInput} value={form.Isim} onChange={(e)=>setForm(f=>({...f, Isim: e.target.value}))} />
 
             <label className={styles.fieldLabel}>Soyisim</label>
-            <input className={styles.fieldInput} value={form.Soyisim} onChange={(e)=>handleChange('Soyisim', e.target.value)} />
+            <input className={styles.fieldInput} value={form.Soyisim} onChange={(e)=>setForm(f=>({...f, Soyisim: e.target.value}))} />
 
             <label className={styles.fieldLabel}>Kullanıcı Adı</label>
-            <input className={styles.fieldInput} value={form.KullaniciAdi} onChange={(e)=>handleChange('KullaniciAdi', e.target.value)} />
+            <input className={styles.fieldInput} value={form.KullaniciAdi} onChange={(e)=>setForm(f=>({...f, KullaniciAdi: e.target.value}))} />
 
             <label className={styles.fieldLabel}>Doğum Tarihi</label>
-            <input className={styles.fieldInput} type="date" value={form.DogumTarihi?.split('T')?.[0] || form.DogumTarihi} onChange={(e)=>handleChange('DogumTarihi', e.target.value)} />
+            <input className={styles.fieldInput} type="date" value={form.DogumTarihi?.split('T')?.[0] || form.DogumTarihi} onChange={(e)=>setForm(f=>({...f, DogumTarihi: e.target.value}))} />
+
+            <label className={styles.fieldLabel}>Biyografi</label>
+            <textarea className={styles.bioTextarea} value={form.Biyografi} onChange={(e)=>setForm(f=>({...f, Biyografi: e.target.value}))} />
 
             <label className={styles.fieldLabel}>Profil Resmi (PNG/JPG)</label>
             <input className={styles.fieldInput} type="file" accept="image/*" onChange={handleFile} />
@@ -382,11 +458,26 @@ function Profile() {
               </div>
               <div className={styles.row}>
                 <div className={styles.label}>Doğum</div>
-                <div className={styles.value}>{formatDate(user.DogumTarihi) || '-'}</div>
+                <div className={styles.value}>
+                  {user.DogumTarihi ? (() => {
+                    const d = new Date(user.DogumTarihi);
+                    return isNaN(d) ? user.DogumTarihi : d.toLocaleDateString('tr-TR');
+                  })() : '-'}
+                </div>
               </div>
             </div>
 
-            {/* Kütüphanem Kartı */}
+            {/* Yeni: Biyografi kartı (Kütüphanemin üstünde gösterilecek) */}
+            <div className={styles.libraryCard} style={{marginTop:12}}>
+              <div className={styles.libraryHeader}>
+                <strong>Biyografi</strong>
+              </div>
+              <div className={styles.bioDisplay}>
+                {user.Biyografi ? user.Biyografi : <span style={{color:'#999'}}>Henüz biyografi yok.</span>}
+              </div>
+            </div>
+
+            {/* Kütüphanem Kartı (orijinal) */}
             <div className={styles.libraryCard}>
               <div className={styles.libraryHeader}>
                 <strong>Kütüphanem</strong>
@@ -429,9 +520,78 @@ function Profile() {
                 )}
               </div>
             </div>
+
+            {/* Kullanıcının Oluşturduğu Listeler */}
+            <div className={styles.libraryCard} style={{marginTop:18}}>
+              <div className={styles.libraryHeader}>
+                <strong>Listelerim</strong>
+                <div style={{display:'flex', gap:8}}>
+                  <button className={styles.libBtn} onClick={() => setShowCreateModal(true)}>Yeni Liste Oluştur</button>
+                </div>
+              </div>
+
+              <div className={styles.listsContainer}>
+                {lists.length === 0 ? (
+                  <div className={styles.libraryEmpty}>Henüz liste oluşturmadınız.</div>
+                ) : (
+                  lists.map((l, idx) => (
+                    <div key={l.Id || `list-${idx}`} style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:8, background:'rgba(255,255,255,0.02)', borderRadius:8}}>
+                      <div style={{display:'flex', flexDirection:'column'}}>
+                        <strong>{l.Name ?? l.name ?? 'İsimsiz Liste'}</strong>
+                        <span style={{fontSize:12, color:'#bbb'}}>{l.Description ?? l.description ?? ''}</span>
+                      </div>
+                      <div style={{display:'flex', gap:8}}>
+                        <button className={styles.libBtn} onClick={() => openList(l.Id ?? l.id)}>Aç</button>
+                        <button className={styles.deleteBtn} onClick={() => handleDeleteList(l.Id ?? l.id)}>Sil</button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Aktif liste öğeleri */}
+              {activeListId && (
+                <div style={{marginTop:12}}>
+                  <h4>Liste Öğeleri</h4>
+                  {activeListItems.length === 0 ? (
+                    <div className={styles.libraryEmpty}>Liste boş.</div>
+                  ) : (
+                    activeListItems.map(it => (
+                      <div key={it.Id} className={styles.libraryItem}>
+                        <div className={styles.libraryItemLeft}>
+                          <img src={it.PosterUrl || 'https://via.placeholder.com/60x90?text=Resim'} alt={it.Baslik} />
+                        </div>
+                        <div className={styles.libraryItemMid}>
+                          <div className={styles.libraryTitle}>{it.Baslik}</div>
+                          <div className={styles.libraryMeta}>{it.MediaType || '-'}</div>
+                        </div>
+                        <div className={styles.libraryActions}>
+                          <button onClick={() => handleRemoveListItem(it.Id)} className={styles.deleteBtn}>Çıkar</button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
+
+      {/* Oluşturma Modalı (overlay kart) */}
+      {showCreateModal && (
+        <div className={styles.overlay} onClick={() => setShowCreateModal(false)}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>Yeni Liste Oluştur</div>
+            <input className={styles.modalField} placeholder="Liste adı" value={newListName} onChange={(e)=>setNewListName(e.target.value)} />
+            <input className={styles.modalField} placeholder="Açıklama (opsiyonel)" value={newListDesc} onChange={(e)=>setNewListDesc(e.target.value)} />
+            <div className={styles.modalActions}>
+              <button className={styles.saveBtn} onClick={submitCreateList}>Oluştur</button>
+              <button className={styles.cancelBtn} onClick={() => setShowCreateModal(false)}>İptal</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

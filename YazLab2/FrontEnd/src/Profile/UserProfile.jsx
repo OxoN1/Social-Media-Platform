@@ -45,7 +45,9 @@ function UserProfile() {
           KullaniciAdi: raw.KullaniciAdi || raw.kullaniciAdi || raw.username || '',
           Email: raw.Email || raw.email || email,
           DogumTarihi: raw.DogumTarihi || raw.dogumTarihi || null,
-          ProfilResmiBase64: raw.ProfilResmiBase64 || raw.profilResmiBase64 || raw.profilResmi || null
+          ProfilResmiBase64: raw.ProfilResmiBase64 || raw.profilResmiBase64 || raw.profilResmi || null,
+          FollowerCount: Number(raw.FollowerCount ?? raw.followerCount ?? raw.TakipciSayisi ?? null) || 0,
+          FollowingCount: Number(raw.FollowingCount ?? raw.followingCount ?? raw.TakipEdilenSayisi ?? null) || 0
         }
 
         setUser(normalized)
@@ -96,6 +98,17 @@ function UserProfile() {
         return
       }
       setIsFollowing(!isFollowing)
+
+      // takip/durumu değiştiğinde sayıları güncelle (basit yeniden fetch)
+      const refreshed = await fetch(`http://localhost:5000/api/auth/profile?email=${encodeURIComponent(email)}`)
+      if (refreshed.ok) {
+        const d = await refreshed.json().catch(()=>null)
+        const r = d?.kullanici || d || {}
+        setUser(u => ({ ...u,
+          FollowerCount: Number(r.FollowerCount ?? r.followerCount ?? 0) || 0,
+          FollowingCount: Number(r.FollowingCount ?? r.followingCount ?? 0) || 0
+        }))
+      }
     } catch (err) {
       console.error(err)
       alert('Sunucu hatası')
@@ -143,6 +156,12 @@ function UserProfile() {
             <h2 className={styles.name}>{(user.Isim || '') + (user.Soyisim ? ' ' + user.Soyisim : '')}</h2>
             <div style={{display:'flex', gap:8, alignItems:'center', marginTop:8}}>
               <div className={styles.handle}>@{user.KullaniciAdi || '-'}</div>
+            </div>
+
+            {/* Takip sayıları */}
+            <div style={{display:'flex', gap:12, marginTop:8, color:'#ddd', fontSize:13}}>
+              <div><strong style={{color:'#fff'}}>{user.FollowerCount ?? 0}</strong> Takipçi</div>
+              <div><strong style={{color:'#fff'}}>{user.FollowingCount ?? 0}</strong> Takip</div>
             </div>
           </div>
         </div>

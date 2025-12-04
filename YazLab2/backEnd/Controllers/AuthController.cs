@@ -53,6 +53,7 @@ namespace YazLab2.Controllers
             public string KullaniciAdi { get; set; }
             public JsonElement? DogumTarihi { get; set; } // string veya ["2023-..."]
             public JsonElement? ProfilResmiBase64 { get; set; } // string veya ["AAA..."]
+            public JsonElement? Biyografi { get; set; } // null veya string -> bu sayede boş ('') ya da null ataması yapılabilir
         }
 
         public class FollowModel
@@ -89,6 +90,7 @@ namespace YazLab2.Controllers
                     // Eğer array içindeki ilk eleman direkt base64/veri değilse ToString ile al
                     return first.ToString();
                 }
+                if (value.ValueKind == JsonValueKind.Null) return null;
                 // diğer tipler için ToString() güvenli fallback
                 return value.ToString();
             }
@@ -256,7 +258,7 @@ namespace YazLab2.Controllers
             }
         }
 
-        // Yeni endpoint: email ile kullanıcı bilgisi döner (ProfilResmi base64 ile)
+        // Yeni endpoint: email ile kullanıcı bilgisi döner (ProfilResmi base64 ile) + takip sayıları
         [HttpGet("profile")]
         public IActionResult Profil([FromQuery] string email)
         {
@@ -271,14 +273,16 @@ namespace YazLab2.Controllers
                 using (var connection = new MySqlConnection(connString))
                 {
                     connection.Open();
-                    string sql = "SELECT Id, Isim, Soyisim, KullaniciAdi, Email, DogumTarihi, ProfilResmi FROM Kullanici WHERE Email=@email LIMIT 1";
+                    string sql = "SELECT Id, Isim, Soyisim, KullaniciAdi, Email, DogumTarihi, ProfilResmi, Biyografi FROM Kullanici WHERE Email=@email LIMIT 1";
                     using (var cmd = new MySqlCommand(sql, connection))
                     {
                         cmd.Parameters.AddWithValue("@email", email);
+                        int? userId = null;
                         using (var reader = cmd.ExecuteReader())
                         {
                             if (reader.Read())
                             {
+                                userId = Convert.ToInt32(reader["Id"]);
                                 string profilBase64 = null;
                                 if (!reader.IsDBNull(reader.GetOrdinal("ProfilResmi")))
                                 {
@@ -286,6 +290,7 @@ namespace YazLab2.Controllers
                                     profilBase64 = Convert.ToBase64String(bytes);
                                 }
 
+                                // reader kapandıktan sonra takip sayıları çekilecek, fakat ilk önce userId alındı
                                 var userInfo = new
                                 {
                                     Id = reader["Id"],
@@ -294,16 +299,75 @@ namespace YazLab2.Controllers
                                     KullaniciAdi = reader["KullaniciAdi"],
                                     Email = reader["Email"],
                                     DogumTarihi = reader.IsDBNull(reader.GetOrdinal("DogumTarihi")) ? null : reader["DogumTarihi"].ToString(),
-                                    ProfilResmiBase64 = profilBase64
+                                    ProfilResmiBase64 = profilBase64,
+                                    Biyografi = reader.IsDBNull(reader.GetOrdinal("Biyografi")) ? null : reader["Biyografi"].ToString()
                                 };
 
-                                return Ok(new { kullanici = userInfo });
+                                // reader using bloğundan çıkınca döndürmeye devam edeceğiz
+                                // Ancak kullanıcı bilgilerini dışarı geçici tutmak için json'u oluşturup sonra takip sayıları eklenecek
+                                // Bu blok sadece kullanıcı bulunduğunu garanti eder
+                                // break; // reader using kapanınca devam
                             }
                             else
                             {
                                 return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
                             }
                         }
+
+                        if (userId == null)
+                            return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
+
+                        int followerCount = 0;
+                        int followingCount = 0;
+
+                        using (var cmdFollowers = new MySqlCommand("SELECT COUNT(1) FROM Takip WHERE TakipEdilenId = @id", connection))
+                        {
+                            cmdFollowers.Parameters.AddWithValue("@id", userId.Value);
+                            followerCount = Convert.ToInt32(cmdFollowers.ExecuteScalar());
+                        }
+
+                        using (var cmdFollowing = new MySqlCommand("SELECT COUNT(1) FROM Takip WHERE TakipEdenId = @id", connection))
+                        {
+                            cmdFollowing.Parameters.AddWithValue("@id", userId.Value);
+                            followingCount = Convert.ToInt32(cmdFollowing.ExecuteScalar());
+                        }
+
+                        // tekrar kullanıcıyı çek (temiz şekilde) ve takip sayılarını ekle
+                        string sql2 = "SELECT Id, Isim, Soyisim, KullaniciAdi, Email, DogumTarihi, ProfilResmi, Biyografi FROM Kullanici WHERE Id=@id LIMIT 1";
+                        using (var cmd2 = new MySqlCommand(sql2, connection))
+                        {
+                            cmd2.Parameters.AddWithValue("@id", userId.Value);
+                            using (var reader2 = cmd2.ExecuteReader())
+                            {
+                                if (reader2.Read())
+                                {
+                                    string profilBase64 = null;
+                                    if (!reader2.IsDBNull(reader2.GetOrdinal("ProfilResmi")))
+                                    {
+                                        var bytes = (byte[])reader2["ProfilResmi"];
+                                        profilBase64 = Convert.ToBase64String(bytes);
+                                    }
+
+                                    var userInfo = new
+                                    {
+                                        Id = reader2["Id"],
+                                        Isim = reader2["Isim"],
+                                        Soyisim = reader2["Soyisim"],
+                                        KullaniciAdi = reader2["KullaniciAdi"],
+                                        Email = reader2["Email"],
+                                        DogumTarihi = reader2.IsDBNull(reader2.GetOrdinal("DogumTarihi")) ? null : reader2["DogumTarihi"].ToString(),
+                                        ProfilResmiBase64 = profilBase64,
+                                        Biyografi = reader2.IsDBNull(reader2.GetOrdinal("Biyografi")) ? null : reader2["Biyografi"].ToString(),
+                                        FollowerCount = followerCount,
+                                        FollowingCount = followingCount
+                                    };
+
+                                    return Ok(new { kullanici = userInfo });
+                                }
+                            }
+                        }
+
+                        return StatusCode(500, new { mesaj = "Kullanıcı alınamadı (son adım)." });
                     }
                 }
             }
@@ -404,6 +468,8 @@ namespace YazLab2.Controllers
                     // Gelen JsonElement alanlarını stringe çevir
                     var dogumStr = JsonElementToString(veri.DogumTarihi);
                     var profilBase64Str = JsonElementToString(veri.ProfilResmiBase64);
+                    var biyografiStr = JsonElementToString(veri.Biyografi);
+                    var biyografiProvided = veri.Biyografi != null; // property istekte varsa true (null da olabilir)
 
                     // Güncellenecek alanları oluştur
                     var updates = new List<string>();
@@ -412,6 +478,7 @@ namespace YazLab2.Controllers
                     if (!string.IsNullOrEmpty(veri.KullaniciAdi)) updates.Add("KullaniciAdi = @kullaniciAdi");
                     if (!string.IsNullOrEmpty(dogumStr)) updates.Add("DogumTarihi = @dogumTarihi");
                     if (!string.IsNullOrEmpty(profilBase64Str)) updates.Add("ProfilResmi = @profilResmi");
+                    if (biyografiProvided) updates.Add("Biyografi = @biyografi"); // istekte var ise güncelle (null -> NULL atanır)
 
                     if (updates.Count == 0)
                     {
@@ -447,11 +514,19 @@ namespace YazLab2.Controllers
                             }
                         }
 
+                        if (biyografiProvided)
+                        {
+                            if (biyografiStr != null)
+                                cmd.Parameters.AddWithValue("@biyografi", biyografiStr);
+                            else
+                                cmd.Parameters.AddWithValue("@biyografi", DBNull.Value);
+                        }
+
                         cmd.ExecuteNonQuery();
                     }
 
-                    // Güncellenmiş kullanıcıyı geri çek
-                    string sql = "SELECT Id, Isim, Soyisim, KullaniciAdi, Email, DogumTarihi, ProfilResmi FROM Kullanici WHERE Email=@email LIMIT 1";
+                    // Güncellenmiş kullanıcıyı geri çek ve takip sayıları ekle
+                    string sql = "SELECT Id, Isim, Soyisim, KullaniciAdi, Email, DogumTarihi, ProfilResmi, Biyografi FROM Kullanici WHERE Email=@email LIMIT 1";
                     using (var cmd2 = new MySqlCommand(sql, connection))
                     {
                         cmd2.Parameters.AddWithValue("@email", veri.Email);
@@ -459,6 +534,7 @@ namespace YazLab2.Controllers
                         {
                             if (reader.Read())
                             {
+                                int userId = Convert.ToInt32(reader["Id"]);
                                 string profilBase64 = null;
                                 if (!reader.IsDBNull(reader.GetOrdinal("ProfilResmi")))
                                 {
@@ -466,18 +542,53 @@ namespace YazLab2.Controllers
                                     profilBase64 = Convert.ToBase64String(b);
                                 }
 
-                                var userInfo = new
+                                int followerCount = 0;
+                                int followingCount = 0;
+                                reader.Close(); // reader'ı kapatıp sorguları çalıştır
+                                using (var c1 = new MySqlCommand("SELECT COUNT(1) FROM Takip WHERE TakipEdilenId = @id", connection))
                                 {
-                                    Id = reader["Id"],
-                                    Isim = reader["Isim"],
-                                    Soyisim = reader["Soyisim"],
-                                    KullaniciAdi = reader["KullaniciAdi"],
-                                    Email = reader["Email"],
-                                    DogumTarihi = reader.IsDBNull(reader.GetOrdinal("DogumTarihi")) ? null : reader["DogumTarihi"].ToString(),
-                                    ProfilResmiBase64 = profilBase64
-                                };
+                                    c1.Parameters.AddWithValue("@id", userId);
+                                    followerCount = Convert.ToInt32(c1.ExecuteScalar());
+                                }
+                                using (var c2 = new MySqlCommand("SELECT COUNT(1) FROM Takip WHERE TakipEdenId = @id", connection))
+                                {
+                                    c2.Parameters.AddWithValue("@id", userId);
+                                    followingCount = Convert.ToInt32(c2.ExecuteScalar());
+                                }
 
-                                return Ok(new { mesaj = "Profil güncellendi.", kullanici = userInfo });
+                                // Tekrar oku temiz şekilde
+                                using (var cmd3 = new MySqlCommand("SELECT Id, Isim, Soyisim, KullaniciAdi, Email, DogumTarihi, ProfilResmi, Biyografi FROM Kullanici WHERE Id=@id LIMIT 1", connection))
+                                {
+                                    cmd3.Parameters.AddWithValue("@id", userId);
+                                    using (var r3 = cmd3.ExecuteReader())
+                                    {
+                                        if (r3.Read())
+                                        {
+                                            string pBase64 = null;
+                                            if (!r3.IsDBNull(r3.GetOrdinal("ProfilResmi")))
+                                            {
+                                                var b2 = (byte[])r3["ProfilResmi"];
+                                                pBase64 = Convert.ToBase64String(b2);
+                                            }
+
+                                            var userInfo = new
+                                            {
+                                                Id = r3["Id"],
+                                                Isim = r3["Isim"],
+                                                Soyisim = r3["Soyisim"],
+                                                KullaniciAdi = r3["KullaniciAdi"],
+                                                Email = r3["Email"],
+                                                DogumTarihi = r3.IsDBNull(r3.GetOrdinal("DogumTarihi")) ? null : r3["DogumTarihi"].ToString(),
+                                                ProfilResmiBase64 = pBase64,
+                                                Biyografi = r3.IsDBNull(r3.GetOrdinal("Biyografi")) ? null : r3["Biyografi"].ToString(),
+                                                FollowerCount = followerCount,
+                                                FollowingCount = followingCount
+                                            };
+
+                                            return Ok(new { mesaj = "Profil güncellendi.", kullanici = userInfo });
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

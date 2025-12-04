@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import './AnimeDetail.css'
+import { fetchUserLists, createList, addItemToList } from '../ListsApi'
 
 function AnimeDetail() {
   const { id } = useParams()
@@ -14,6 +15,16 @@ function AnimeDetail() {
   const [userRating, setUserRating] = useState(0)
   const [hoveredStar, setHoveredStar] = useState(0)
   const [comments, setComments] = useState([])
+
+  // Liste modal state
+  const [showListModal, setShowListModal] = useState(false)
+  const [lists, setLists] = useState([])
+  const [loadingLists, setLoadingLists] = useState(false)
+  const [creatingList, setCreatingList] = useState(false)
+  const [newListName, setNewListName] = useState('')
+  const [newListDesc, setNewListDesc] = useState('')
+  const [selectedListId, setSelectedListId] = useState(null)
+  const [addingToList, setAddingToList] = useState(false)
 
   useEffect(() => {
     const fetchAllData = async () => {
@@ -72,7 +83,7 @@ function AnimeDetail() {
     fetchAllData()
   }, [id])
 
-  // Beğenme fonksiyonu
+  // Beğenme fonksiyonu (aynı)
   const handleLike = async () => {
     const email = localStorage.getItem('userEmail')
     if (!email) { 
@@ -101,7 +112,7 @@ function AnimeDetail() {
     }
   }
 
-  // Yorum gönderme fonksiyonu
+  // Yorum gönderme fonksiyonu (aynı)
   const handleSubmitComment = async () => {
     const email = localStorage.getItem('userEmail')
     if (!email) { 
@@ -130,43 +141,31 @@ function AnimeDetail() {
       setComment('')
       setShowCommentBox(false)
 
-      // Yorumları yeniden yükle
       try {
         const res = await fetch(`http://localhost:5000/api/anime/${id}/comments`)
         if (res.ok) {
           const commentsData = await res.json()
           setComments(Array.isArray(commentsData) ? commentsData : [])
         }
-      } catch (err) {
-        console.error('Yorumlar yüklenemedi:', err)
-      }
+      } catch {}
     } catch (err) {
       console.error(err)
       alert('Yorum gönderme başarısız: ' + (err.message || err))
     }
   }
 
-  // Puan verme fonksiyonu
+  // Puan verme (aynı)
   const handleRating = async (rating) => {
     const email = localStorage.getItem('userEmail')
-    if (!email) { 
-      alert('Lütfen giriş yapın.') 
-      return 
-    }
+    if (!email) { alert('Lütfen giriş yapın.'); return }
 
     try {
       const response = await fetch('http://localhost:5000/api/anime/rate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          Email: email,
-          AnimeId: id,
-          Rating: rating
-        })
+        body: JSON.stringify({ Email: email, AnimeId: id, Rating: rating })
       })
-
       if (!response.ok) throw new Error('Puanlama başarısız')
-      
       setUserRating(rating)
       alert(`Anime ${rating} yıldız ile puanlandı!`)
     } catch (err) {
@@ -175,57 +174,75 @@ function AnimeDetail() {
     }
   }
 
-  const ensureLibraryEntry = async (durum) => {
+  // --- LİSTE MODAL FONKSİYONLARI (Movie ile aynı) ---
+  const openListModal = async () => {
     const email = localStorage.getItem('userEmail')
     if (!email) { alert('Lütfen giriş yapın.'); return }
-    if (!data) { alert('Anime bilgisi eksik'); return }
-
+    setShowListModal(true)
+    setLoadingLists(true)
     try {
-      // 1) Mevcut kütüphaneyi çekip bu anime var mı bakalım
-      const listRes = await fetch(`http://localhost:5000/api/library/list?email=${encodeURIComponent(email)}`)
-      if (!listRes.ok) throw new Error('Kütüphane alınamadı')
-      const listJson = await listRes.json()
-      const items = listJson.kutuphane || []
-      
-      // Anime kontrolü (ExternalId ve MediaType=anime)
-      // Not: String(data.id) yapıyoruz çünkü MAL ID'si sayı gelir, DB string bekler
-      const existing = items.find(i => i.ExternalId === String(data.id) && (i.MediaType === 'anime' || i.MediaType === 'Anime'))
-
-      if (existing) {
-        // Varsa durumunu güncelle
-        const updRes = await fetch('http://localhost:5000/api/library/update-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ Email: email, EntryId: existing.Id, Durum: durum })
-        })
-        const updBody = await updRes.json().catch(()=>null)
-        if (!updRes.ok) throw new Error(updBody?.mesaj || 'Güncelleme hatası')
-        alert('Anime durumu güncellendi.')
-      } else {
-        // Yoksa yeni ekle
-        const payload = {
-          Email: email,
-          ExternalId: String(data.id), // ID'yi stringe çevirerek gönderiyoruz
-          MediaType: 'anime', // ÖNEMLİ: Türü anime yapıyoruz
-          Baslik: data.title,
-          // MyAnimeList resim yapısı:
-          PosterUrl: data.main_picture?.large || data.main_picture?.medium || null,
-          Durum: durum,
-          Metadata: JSON.stringify(data) // JSON string olarak gönder
-        }
-        
-        const addRes = await fetch('http://localhost:5000/api/library/add', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        })
-        const addBody = await addRes.json().catch(()=>null)
-        if (!addRes.ok) throw new Error(addBody?.mesaj || 'Ekleme hatası')
-        alert('Kütüphaneye eklendi.')
-      }
+      const res = await fetchUserLists(email)
+      setLists(res.lists || [])
     } catch (err) {
-      console.error(err)
-      alert('İşlem başarısız: ' + (err.message || err))
+      console.error('Listeler alınamadı', err)
+      alert('Listeler alınamadı')
+    } finally {
+      setLoadingLists(false)
+    }
+  }
+
+  const submitNewList = async () => {
+    const email = localStorage.getItem('userEmail')
+    if (!email) { alert('Lütfen giriş yapın.'); return }
+    if (!newListName || !newListName.trim()) { alert('Liste adı gerekli'); return }
+    setCreatingList(true)
+    try {
+      const res = await createList(email, newListName.trim(), newListDesc?.trim() || null)
+      const text = await res.text().catch(()=>null)
+      let json = null
+      try { json = text ? JSON.parse(text) : null } catch { json = { raw: text } }
+      if (!res.ok) throw new Error(json?.mesaj || json?.message || text || `HTTP ${res.status}`)
+      const all = await fetchUserLists(email)
+      setLists(all.lists || [])
+      setNewListName(''); setNewListDesc(''); setCreatingList(false)
+      alert('Liste oluşturuldu.')
+    } catch (err) {
+      console.error('create list error', err)
+      setCreatingList(false)
+      alert('Liste oluşturulamadı: ' + (err.message || err))
+    }
+  }
+
+  const submitAddToList = async () => {
+    const email = localStorage.getItem('userEmail')
+    if (!email) { alert('Lütfen giriş yapın.'); return }
+    if (!selectedListId) { alert('Lütfen bir liste seçin.'); return }
+    if (!data) { alert('Anime bilgisi yok'); return }
+
+    setAddingToList(true)
+    try {
+      const payload = {
+        Email: email,
+        ListId: Number(selectedListId),
+        ExternalId: String(data.id),
+        MediaType: 'anime',
+        Baslik: data.title,
+        PosterUrl: data.main_picture?.large || data.main_picture?.medium || null,
+        Metadata: JSON.stringify(data)
+      }
+      const res = await addItemToList(payload)
+      const text = await res.text().catch(()=>null)
+      let json = null
+      try { json = text ? JSON.parse(text) : null } catch { json = { raw: text } }
+      if (!res.ok) throw new Error(json?.mesaj || json?.message || text || `HTTP ${res.status}`)
+      alert('Öğe listeye eklendi.')
+      setShowListModal(false)
+      setSelectedListId(null)
+    } catch (err) {
+      console.error('add to list error', err)
+      alert('Ekleme başarısız: ' + (err.message || err))
+    } finally {
+      setAddingToList(false)
     }
   }
 
@@ -234,21 +251,32 @@ function AnimeDetail() {
   if (!data) return <div className="container">Anime bulunamadı.</div>
 
   // --- VERİ HAZIRLAMA (MyAnimeList Yapısına Göre) ---
-  
-  // Stüdyolar
   const studios = data.studios ? data.studios.map(s => s.name).join(', ') : 'Stüdyo Bilinmiyor';
-  
-  // Türler
   const genres = data.genres ? data.genres.map(g => g.name).join(', ') : '-';
-  
-  // Tarih (Sadece yıl)
   const year = data.start_date ? data.start_date.split('-')[0] : '';
-  
-  // Resim
-  const poster = data.main_picture?.large || data.main_picture?.medium || null;
+  const poster = data.main_picture?.large || data.main_picture?.medium || null
+  const score = data.mean ? data.mean : '-'
 
-  // Puan (Mean)
-  const score = data.mean ? data.mean : '-';
+  // Modal stilleri (aynı inline)
+  const overlayStyle = { position:'fixed', inset:0, background:'rgba(0,0,0,0.6)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1200 }
+  const modalStyle = { background:'#2c2c2c', color:'#fff', padding:20, borderRadius:12, width:520, maxWidth:'calc(100% - 32px)', boxShadow:'0 12px 40px rgba(0,0,0,0.6)' }
+  const listGridScrollStyle = { display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))', gap:10, maxHeight:220, overflowY:'auto', paddingRight:8, marginBottom:12 }
+  const listButtonStyle = (active) => ({
+    height:56,
+    display:'flex',
+    alignItems:'center',
+    justifyContent:'center',
+    padding:10,
+    borderRadius:10,
+    cursor:'pointer',
+    userSelect:'none',
+    textAlign:'center',
+    fontWeight:700,
+    background: active ? 'linear-gradient(135deg, #00d9ff 0%, #774dda 100%)' : '#2c2c2c',
+    color: active ? '#fff' : '#e6e6e6',
+    border: active ? 'none' : '1px solid rgba(255,255,255,0.06)',
+    boxShadow: active ? '0 8px 20px rgba(119,77,218,0.25)' : 'none'
+  })
 
   return (
     <div className="container">
@@ -265,10 +293,7 @@ function AnimeDetail() {
 
         <div className="info">
           <h1 className="title">{data.title} {year ? `(${year})` : ''}</h1>
-          
-          {/* Alternatif başlık varsa göster (Japonca vb.) */}
           {data.alternative_titles?.ja && <p className="tagline">{data.alternative_titles.ja}</p>}
-          
           <p className="overview">{data.synopsis}</p>
 
           <div className="meta">
@@ -280,9 +305,9 @@ function AnimeDetail() {
           </div>
 
           <div className="libraryButtons">
-            {/* Anime için Durum Kodları: 5=İzledim, 6=İzleyeceğim (Database enum'una göre ayarlayabilirsin) */}
             <button className="primaryBtn" onClick={() => ensureLibraryEntry(1)}>İzledim</button>
             <button className="secondaryBtn" onClick={() => ensureLibraryEntry(2)}>İzleyeceğim</button>
+            <button className="secondaryBtn" onClick={openListModal}>Listeye Ekle</button>
           </div>
 
           {/* Beğenme, Yorum ve Puan Verme Butonları */}
@@ -403,6 +428,57 @@ function AnimeDetail() {
           )}
         </div>
       </div>
+
+      {showListModal && (
+        <div style={overlayStyle} onClick={() => setShowListModal(false)}>
+          <div style={modalStyle} onClick={(e)=>e.stopPropagation()}>
+            <div style={{fontWeight:800, marginBottom:10}}>Listeye Ekle</div>
+
+            {loadingLists ? (<div>Listeler yükleniyor...</div>) : (
+              <>
+                {lists.length === 0 ? (
+                  <div style={{marginBottom:10}}>Henüz liste yok. Yeni liste oluşturabilirsiniz.</div>
+                ) : (
+                  <div style={listGridScrollStyle}>
+                    {lists.map((l, idx) => {
+                      const lid = Number(l.Id || l.id || 0)
+                      const name = l.Name ?? l.name ?? 'Liste'
+                      const active = selectedListId === lid
+                      return (
+                        <button
+                          key={lid || `list-${idx}`}
+                          type="button"
+                          onClick={() => setSelectedListId(lid)}
+                          style={listButtonStyle(active)}
+                        >
+                          {name}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {creatingList ? (
+              <div style={{marginBottom:10}}>Oluşturuluyor...</div>
+            ) : (
+              <>
+                <div style={{display:'flex', gap:8, marginBottom:8}}>
+                  <input placeholder="Yeni liste adı" value={newListName} onChange={(e)=>setNewListName(e.target.value)} style={{flex:1, padding:8, borderRadius:6, background:'#1f1f1f', color:'#fff', border:'1px solid #444'}} />
+                  <button onClick={submitNewList} style={{padding:'8px 12px', borderRadius:6, background:'#0a84ff', color:'#fff'}}>Oluştur</button>
+                </div>
+                <input placeholder="Açıklama (opsiyonel)" value={newListDesc} onChange={(e)=>setNewListDesc(e.target.value)} style={{width:'100%', padding:8, borderRadius:6, background:'#1f1f1f', color:'#fff', border:'1px solid #444', marginBottom:8}} />
+              </>
+            )}
+
+            <div style={{display:'flex', justifyContent:'flex-end', gap:8}}>
+              <button onClick={() => { setShowListModal(false); setSelectedListId(null) }} style={{padding:'8px 12px', borderRadius:6, background:'transparent', color:'#ddd', border:'1px solid rgba(255,255,255,0.06)'}}>Kapat</button>
+              <button onClick={submitAddToList} disabled={addingToList} style={{padding:'8px 12px', borderRadius:6, background:'#0a84ff', color:'#fff'}}>{addingToList ? 'Ekleniyor...' : 'Seçili Listeye Ekle'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

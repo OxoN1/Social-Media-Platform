@@ -111,12 +111,51 @@ public static class Database
                   CONSTRAINT `FK_KK_Kullanici` FOREIGN KEY (`KullaniciId`) REFERENCES `Kullanici`(`Id`) ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+                -- Kullanıcı tarafından oluşturulan listeler
+                CREATE TABLE IF NOT EXISTS `KullaniciListeleri` (
+                  `Id` INT NOT NULL AUTO_INCREMENT,
+                  `KullaniciId` INT NOT NULL,
+                  `Name` VARCHAR(200) NOT NULL,
+                  `Description` VARCHAR(800) NULL,
+                  `CreatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                  `UpdatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                  PRIMARY KEY (`Id`),
+                  INDEX `IX_KL_KullaniciId` (`KullaniciId`),
+                  UNIQUE KEY `UK_KL_Kullanici_Name` (`KullaniciId`,`Name`),
+                  CONSTRAINT `FK_KL_Kullanici` FOREIGN KEY (`KullaniciId`) REFERENCES `Kullanici`(`Id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-
+                -- Listelerin öğeleri (mixed media)
+                CREATE TABLE IF NOT EXISTS `ListeOgeleri` (
+                  `Id` INT NOT NULL AUTO_INCREMENT,
+                  `ListeId` INT NOT NULL,
+                  `ExternalId` VARCHAR(100) NULL,
+                  `MediaType` VARCHAR(20) NULL,
+                  `Baslik` VARCHAR(400) NOT NULL,
+                  `PosterUrl` VARCHAR(800) NULL,
+                  `Metadata` JSON NULL,
+                  `CreatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                  PRIMARY KEY (`Id`),
+                  INDEX `IX_LO_ListeId` (`ListeId`),
+                  CONSTRAINT `FK_LO_Liste` FOREIGN KEY (`ListeId`) REFERENCES `KullaniciListeleri`(`Id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
                 ;";
             komut.CommandText = tabloSql;
             komut.ExecuteNonQuery();
+
+            // Eğer Kullanici tablosunda Biyografi kolonu yoksa ekle (varsa hata yoksay)
+            try
+            {
+                using (var alter = new MySqlCommand("ALTER TABLE Kullanici ADD COLUMN Biyografi TEXT NULL;", baglanti))
+                {
+                    alter.ExecuteNonQuery();
+                }
+            }
+            catch (MySqlException)
+            {
+                // Kolon zaten varsa veya başka bir sorun varsa yoksay (mevcut DB'lerde eklemeye çalışırken hata alınmaması için)
+            }
         }
     }
 }
