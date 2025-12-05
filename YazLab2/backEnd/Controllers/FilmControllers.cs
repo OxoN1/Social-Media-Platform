@@ -15,21 +15,21 @@ namespace YazLab2.Controllers
 
         public class LikeRequest
         {
-            public string Email { get; set; }
-            public string MovieId { get; set; }
+            public required string Email { get; set; }
+            public required string MovieId { get; set; }
             public bool IsLiked { get; set; }
         }
         public class CommentRequest
         {
-            public string Email { get; set; }
-            public string MovieId { get; set; }
-            public string Comment { get; set; }
+            public required string Email { get; set; }
+            public required string MovieId { get; set; }
+            public required string Comment { get; set; }
         }
 
         public class RatingRequest
         {
-            public string Email { get; set; }
-            public string MovieId { get; set; }
+            public required string Email { get; set; }
+            public required string MovieId { get; set; }
             public double Rating { get; set; }
         }
         public MoviesController(IConfiguration config)
@@ -41,7 +41,7 @@ namespace YazLab2.Controllers
         [HttpGet("populer")]
         public async Task<IActionResult> GetPopulerFilmler()
         {
-            string apiKey = _config["TMDB:ApiKey"];
+            string apiKey = _config["TMDB:ApiKey"] ?? "";
 
             if (string.IsNullOrEmpty(apiKey)) return BadRequest("API Anahtarı Yok!");
 
@@ -61,7 +61,7 @@ namespace YazLab2.Controllers
         [HttpGet("ara")]
         public async Task<IActionResult> FilmAra([FromQuery] string sorgu)
         {
-            string apiKey = _config["TMDB:ApiKey"];
+            string apiKey = _config["TMDB:ApiKey"] ?? "";
             string url = $"https://api.themoviedb.org/3/search/movie?api_key={apiKey}&query={sorgu}&language=tr-TR";
 
             var response = await _httpClient.GetAsync(url);
@@ -77,7 +77,7 @@ namespace YazLab2.Controllers
         [HttpGet("detay/{id}")]
         public async Task<IActionResult> FilmDetay(int id)
         {
-            string apiKey = _config["TMDB:ApiKey"];
+            string apiKey = _config["TMDB:ApiKey"] ?? "";
             if (string.IsNullOrEmpty(apiKey)) return BadRequest("API Anahtarı Yok!");
 
             // Film detay
@@ -109,7 +109,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection");
+                string connStr = _config.GetConnectionString("MyConnection") ?? "";
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -158,11 +158,11 @@ namespace YazLab2.Controllers
         }
     
         [HttpPost("comment")]
-        public IActionResult CommentMovie([FromBody] CommentRequest request)
+        public IActionResult CommentOnMovie([FromBody] CommentRequest request)
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection");
+                string connStr = _config.GetConnectionString("MyConnection") ?? "";
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -200,7 +200,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection");
+                string connStr = _config.GetConnectionString("MyConnection") ?? "";
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();

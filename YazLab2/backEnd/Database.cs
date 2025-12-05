@@ -68,7 +68,7 @@ public static class Database
                 CREATE TABLE IF NOT EXISTS MediaComments (
                     Id INT PRIMARY KEY AUTO_INCREMENT,
                     KullaniciId INT NOT NULL,
-                    MediaType ENUM('movie', 'book', 'anime') NOT NULL,
+                    MediaType ENUM('movie', 'book', 'anime', 'post') NOT NULL,
                     MediaId VARCHAR(100) NOT NULL,
                     Comment TEXT NOT NULL,
                     CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,

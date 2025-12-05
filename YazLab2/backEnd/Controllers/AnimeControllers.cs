@@ -37,6 +37,26 @@ public class AnimeController : ControllerBase
         _config = config;
     }
 
+    [HttpGet("populer")]
+    public async Task<IActionResult> GetPopulerAnime()
+    {
+        string clientId = _config["MyAnimeList:ClientId"];
+        string url = "https://api.myanimelist.net/v2/anime/ranking?ranking_type=all&limit=30";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("X-MAL-CLIENT-ID", clientId);
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var json = await response.Content.ReadAsStringAsync();
+            return Content(json, "application/json");
+        }
+
+        return StatusCode((int)response.StatusCode, "Popüler anime listesi alınamadı.");
+    }
+
     [HttpGet("search")]
     public async Task<IActionResult> SearchAnime(string query)
     {

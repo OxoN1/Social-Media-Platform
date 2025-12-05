@@ -1,5 +1,5 @@
-﻿/* Dosyada sadece kullanıcı kartı ve öneri alanındaki kullanıcı başlıkları ve avatar mantığı güçlendirildi.
-   Aşağıda ilgili fonksiyonlar güncellenmiş şekilde korunmuştur. Diğer kodlar aynen kalmıştır. */
+/* Dosyada sadece kullan�c� kart� ve �neri alan�ndaki kullan�c� ba�l�klar� ve avatar mant��� g��lendirildi.
+   A�a��da ilgili fonksiyonlar g�ncellenmi� �ekilde korunmu�tur. Di�er kodlar aynen kalm��t�r. */
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './Home.module.css';
@@ -18,6 +18,14 @@ function Home() {
   const searchRef = useRef(null);
   const isSelection = useRef(false);
   const email = localStorage.getItem('userEmail') || null;
+  const [userId, setUserId] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [activityReactions, setActivityReactions] = useState({});
+  const [activityComments, setActivityComments] = useState({});
+  const [showComments, setShowComments] = useState({});
+  const [newComment, setNewComment] = useState({});
+  const [showPopular, setShowPopular] = useState(false);
+  const [popularContent, setPopularContent] = useState([]);
 
   const STORAGE_KEY = 'home_state_v1';
 
@@ -44,6 +52,66 @@ function Home() {
       <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='${fg}' font-family='Arial, Helvetica, sans-serif' font-size='${fontSize}' font-weight='700'>${label}</text>
     </svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  };
+
+  // Aktivite ��elerini zenginle�tir: kapak g�rseli, ba�l�k, a��klama ve t�klanabilir yol
+  const enrichActivities = async (items) => {
+    try {
+      const tasks = items.map(async (a) => {
+        const type = (a.contentType || a.mediaType || '').toLowerCase();
+        const id = a.contentId || a.mediaId;
+        if (!type || !id) return a;
+
+        try {
+          if (type === 'movie' || type === 'film') {
+            const res = await fetch(`http://localhost:5000/api/movies/detay/${id}`);
+            const dj = res.ok ? await res.json() : null;
+            const m = dj?.movie || dj;
+            return {
+              ...a,
+              mediaTitle: m?.title || m?.name || 'Film',
+              mediaDescription: m?.overview || '',
+              mediaCover: m?.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : svgPlaceholder('Film', 200, 120),
+              mediaPath: `/movie/${id}`
+            };
+          }
+          if (type === 'book' || type === 'kitap') {
+            const res = await fetch(`http://localhost:5000/api/books/detail/${id}`);
+            const dj = res.ok ? await res.json() : null;
+            const b = dj?.book || dj;
+            const imgThumb = b?.volumeInfo?.imageLinks?.thumbnail;
+            return {
+              ...a,
+              mediaTitle: b?.volumeInfo?.title || b?.title || 'Kitap',
+              mediaDescription: b?.volumeInfo?.description || '',
+              mediaCover: imgThumb || svgPlaceholder('Kitap', 200, 120),
+              mediaPath: `/book/${id}`
+            };
+          }
+          if (type === 'anime') {
+            const res = await fetch(`http://localhost:5000/api/anime/detail/${id}`);
+            const dj = res.ok ? await res.json() : null;
+            const aNode = dj?.anime || dj?.data || dj;
+            const picture = aNode?.main_picture?.medium || aNode?.main_picture?.large;
+            return {
+              ...a,
+              mediaTitle: aNode?.title || 'Anime',
+              mediaDescription: aNode?.synopsis || aNode?.description || '',
+              mediaCover: picture || svgPlaceholder('Anime', 200, 120),
+              mediaPath: `/anime/${id}`
+            };
+          }
+        } catch (e) {
+          console.warn('Enrich failed for', type, id, e);
+        }
+        return a;
+      });
+      const enriched = await Promise.all(tasks);
+      setActivities(enriched);
+    } catch (e) {
+      console.warn('enrichActivities error', e);
+      setActivities(items);
+    }
   };
 
   const normalizeUserItem = (u) => {
@@ -88,7 +156,7 @@ function Home() {
         setFilmler(parsed.filmler);
         setSearchPerformed(true);
       }
-      // Scroll pozisyonunu render sonrası uygala
+      // Scroll pozisyonunu render sonras� uygala
       setTimeout(() => {
         try {
           if (parsed.scrollY && typeof window !== 'undefined') {
@@ -104,7 +172,7 @@ function Home() {
     }
   };
 
-  // --- PROFİL ÇEKME ---
+  // --- PROF�L �EKME ---
   useEffect(() => {
     if (!email) { navigate('/'); return; }
     const fetchProfile = async () => {
@@ -115,6 +183,7 @@ function Home() {
         const data = await res.json();
         const raw = data.kullanici || data || {};
         setUsername(raw.KullaniciAdi || raw.kullaniciAdi || raw.username || "Kullanıcı");
+        setUserId(raw.Id || raw.id || null);
         const possibleAvatar =
           raw.ProfilResmiBase64 ||
           raw.profilResmiBase64 ||
@@ -129,6 +198,26 @@ function Home() {
     // restore state on mount
     restoreHomeState();
   }, [email, navigate]);
+
+  // --- AKT�V�TE �EKME ---
+  useEffect(() => {
+    if (!userId) return;
+    const fetchActivities = async () => {
+      try {
+        const res = await fetch(`http://localhost:5000/api/activities/recent-activities/${userId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const raw = data.activities || [];
+        // aktiviteleri medya bilgileri ile zenginle�tir
+        await enrichActivities(raw);
+        // Her aktivite i�in tepki ve yorumlar� y�kle
+        await loadActivityInteractions(raw);
+      } catch (err) {
+        console.error('Aktiviteler y�klenemedi:', err);
+      }
+    };
+    fetchActivities();
+  }, [userId]);
 
   useEffect(() => {
     const disariTiklandi = (e) => {
@@ -201,7 +290,7 @@ function Home() {
       if (kisiData && kisiData.kullanicilar) birlesikSonuclar.push(...kisiData.kullanicilar.map(u => ({ ...normalizeUserItem(u), tur: 'kisi' })));
       setFilmler(birlesikSonuclar);
       setSearchPerformed(true);
-      // yeni sonuçları kaydet
+      // yeni sonu�lar� kaydet
       saveHomeState();
     } catch (error) {
       console.error("Hata:", error);
@@ -229,7 +318,7 @@ function Home() {
   };
 
   const openAndSave = (path) => {
-    // Geçerli durumu kaydet, sonra yönlendir
+    // Ge�erli durumu kaydet, sonra y�nlendir
     saveHomeState();
     navigate(path);
   };
@@ -237,6 +326,51 @@ function Home() {
   const cikisYap = () => {
     localStorage.removeItem('token'); localStorage.removeItem('userEmail');
     navigate('/');
+  };
+
+  const anaSayfayiTemizle = () => {
+    setFilmler([]);
+    setAramaMetni("");
+    setSearchPerformed(false);
+    setOneriler([]);
+    setAktifFiltre("hepsi");
+    setShowPopular(false);
+    sessionStorage.removeItem(STORAGE_KEY);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const populerleriGetir = async () => {
+    if (showPopular) {
+      setShowPopular(false);
+      setFilmler([]);
+      setSearchPerformed(false);
+      return;
+    }
+
+    setShowPopular(true);
+    setSearchPerformed(true);
+    
+    try {
+      const [moviesRes, booksRes, animeRes] = await Promise.all([
+        fetch('http://localhost:5000/api/movies/populer'),
+        fetch('http://localhost:5000/api/books/populer'),
+        fetch('http://localhost:5000/api/anime/populer')
+      ]);
+
+      const moviesData = await safeJson(moviesRes);
+      const booksData = await safeJson(booksRes);
+      const animeData = await safeJson(animeRes);
+
+      const movies = (moviesData.results || []).slice(0, 10).map(m => ({ ...m, tur: 'film' }));
+      const books = (booksData.items || []).slice(0, 10).map(b => ({ ...b, tur: 'kitap' }));
+      const anime = (animeData.data || []).slice(0, 10).map(a => ({ ...a.node, tur: 'anime' }));
+
+      const combined = [...movies, ...books, ...anime].sort(() => Math.random() - 0.5);
+      setFilmler(combined);
+    } catch (err) {
+      console.error('Popüler içerikler yüklenemedi:', err);
+      alert('Popüler içerikler yüklenemedi');
+    }
   };
 
   const displayName = username || email || 'Kullanıcı';
@@ -255,9 +389,174 @@ function Home() {
     }
   }
 
+  const getTimeAgo = (dateString) => {
+    const now = new Date();
+    const past = new Date(dateString);
+    const diffMs = now - past;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMins < 1) return 'Az önce';
+    if (diffMins < 60) return `${diffMins} dakika önce`;
+    if (diffHours < 24) return `${diffHours} saat önce`;
+    if (diffDays < 7) return `${diffDays} gün önce`;
+    return past.toLocaleDateString('tr-TR');
+  }
+
+  // Aktivite etkile�imlerini y�kle
+  const loadActivityInteractions = async (activitiesList) => {
+    const reactionsData = {};
+    const commentsData = {};
+    
+    for (const activity of activitiesList) {
+      const activityKey = `${activity.activityType}_${activity.userId}_${activity.contentId || activity.mediaId}`;
+      
+      try {
+        // Tepkileri y�kle
+        const reactionsRes = await fetch(
+          `http://localhost:5000/api/activities/reactions/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
+        );
+        if (reactionsRes.ok) {
+          const data = await reactionsRes.json();
+          reactionsData[activityKey] = data;
+        }
+
+        // Yorumlar� y�kle
+        const commentsRes = await fetch(
+          `http://localhost:5000/api/activities/comments/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
+        );
+        if (commentsRes.ok) {
+          const data = await commentsRes.json();
+          commentsData[activityKey] = data.comments || [];
+        }
+
+        // Kullan�c�n�n kendi tepkisini kontrol et
+        if (email) {
+          const userReactionRes = await fetch(
+            `http://localhost:5000/api/activities/user-reaction/${encodeURIComponent(email)}/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
+          );
+          if (userReactionRes.ok) {
+            const userReaction = await userReactionRes.json();
+            if (reactionsData[activityKey]) {
+              reactionsData[activityKey].userReaction = userReaction;
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Aktivite etkile�imleri y�klenemedi:', err);
+      }
+    }
+
+    setActivityReactions(reactionsData);
+    setActivityComments(commentsData);
+  };
+
+  // Aktiviteye tepki ver
+  const handleActivityReaction = async (activity, reactionType) => {
+    if (!email) { alert('L�tfen giri� yap�n'); return; }
+    
+    const activityKey = `${activity.activityType}_${activity.userId}_${activity.contentId || activity.mediaId}`;
+    
+    try {
+      const res = await fetch('http://localhost:5000/api/activities/react', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Email: email,
+          ActivityType: activity.activityType,
+          ActivityUserId: activity.userId,
+          ActivityContentId: activity.contentId || activity.mediaId,
+          ReactionType: reactionType
+        })
+      });
+
+      if (res.ok) {
+        // Tepkileri yeniden y�kle
+        const reactionsRes = await fetch(
+          `http://localhost:5000/api/activities/reactions/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
+        );
+        if (reactionsRes.ok) {
+          const data = await reactionsRes.json();
+          
+          // Kullan�c�n�n tepkisini de kontrol et
+          const userReactionRes = await fetch(
+            `http://localhost:5000/api/activities/user-reaction/${encodeURIComponent(email)}/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
+          );
+          if (userReactionRes.ok) {
+            const userReaction = await userReactionRes.json();
+            data.userReaction = userReaction;
+          }
+
+          setActivityReactions(prev => ({ ...prev, [activityKey]: data }));
+        }
+      }
+    } catch (err) {
+      console.error('Tepki verilemedi:', err);
+      alert('Tepki eklenemedi');
+    }
+  };
+
+  // Aktiviteye yorum yap
+  const handleActivityComment = async (activity) => {
+    if (!email) { alert('L�tfen giri� yap�n'); return; }
+    
+    const activityKey = `${activity.activityType}_${activity.userId}_${activity.contentId || activity.mediaId}`;
+    const commentText = newComment[activityKey];
+    
+    if (!commentText || !commentText.trim()) {
+      alert('Lütfen bir yorum yazın');
+      return;
+    }
+
+    try {
+      const res = await fetch('http://localhost:5000/api/activities/comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Email: email,
+          ActivityType: activity.activityType,
+          ActivityUserId: activity.userId,
+          ActivityContentId: activity.contentId || activity.mediaId,
+          Comment: commentText
+        })
+      });
+
+      if (res.ok) {
+        // Yorumlar� yeniden y�kle
+        const commentsRes = await fetch(
+          `http://localhost:5000/api/activities/comments/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
+        );
+        if (commentsRes.ok) {
+          const data = await commentsRes.json();
+          setActivityComments(prev => ({ ...prev, [activityKey]: data.comments || [] }));
+          setNewComment(prev => ({ ...prev, [activityKey]: '' }));
+        }
+      }
+    } catch (err) {
+      console.error('Yorum yap�lamad�:', err);
+      alert('Yorum eklenemedi');
+    }
+  };
+
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.floatingProfile}>
+        <button className={styles.homeBtn} onClick={anaSayfayiTemizle} title="Ana Sayfayı Temizle">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </button>
+        <button 
+          className={`${styles.popularBtn} ${showPopular ? styles.active : ''}`} 
+          onClick={populerleriGetir} 
+          title="Popüler İçerikler"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+          </svg>
+        </button>
         <div className={styles.profile} onClick={() => navigate('/profile')}>
           <div className={styles.avatar}>
             {avatarBase64 ? <img src={`data:image/png;base64,${avatarBase64}`} alt="Profil" /> : <span style={{color:"white", fontWeight:"bold"}}>{displayName.charAt(0).toUpperCase()}</span>}
@@ -337,6 +636,308 @@ function Home() {
           </div>
         </div>
 
+        {/* AKT�V�TE AKI�I */}
+        {!searchPerformed && activities.length > 0 && (
+          <div className={styles.activityFeed}>
+            <h2 className={styles.feedTitle}>Takip Ettiklerinizin Aktiviteleri</h2>
+            <div className={styles.activityList}>
+              {activities.map((activity, index) => {
+                const timeAgo = getTimeAgo(activity.createdAt);
+                
+                return (
+                  <div key={index} className={styles.activityCard}>
+                    <div className={styles.activityHeader}>
+                      <div 
+                        className={styles.activityUser} 
+                        onClick={() => activity.userEmail && navigate(`/user/${encodeURIComponent(activity.userEmail)}`)}
+                        style={{cursor: activity.userEmail ? 'pointer' : 'default'}}
+                      >
+                        <div className={styles.activityAvatar}>
+                          {activity.userName ? activity.userName.charAt(0).toUpperCase() : 'U'}
+                        </div>
+                        <div className={styles.activityUserInfo}>
+                          <span className={styles.activityUserName}>
+                            {activity.userFullName || activity.userName || 'Kullanıcı'}
+                          </span>
+                          <span className={styles.activityTime}>{timeAgo}</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className={styles.activityContent}>
+                      {activity.activityType === 'reaction' && (
+                        <div style={{display:'flex', flexDirection:'column', gap:16}}>
+                          <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
+                            <span style={{color:'rgba(255,255,255,0.9)', fontSize:'0.95rem'}}>
+                              <strong>{activity.mediaTitle || (activity.contentType === 'movie' ? 'Film' : activity.contentType === 'book' ? 'Kitap' : 'Anime')}</strong> için tepki verdi
+                            </span>
+                            <span className={styles.reactionBadge}>{activity.reactionType}</span>
+                          </div>
+                          {activity.mediaTitle && (
+                            <div style={{display:'flex', gap:16, backgroundColor:'rgba(0,0,0,0.3)', padding:16, borderRadius:12, border:'1px solid rgba(255,255,255,0.05)'}}>
+                              <img 
+                                src={activity.mediaCover} 
+                                alt={activity.mediaTitle} 
+                                style={{width:100, height:150, objectFit:'cover', borderRadius:10, boxShadow:'0 4px 12px rgba(0,0,0,0.5)', flexShrink:0}} 
+                              />
+                              <div style={{flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:8}}>
+                                <div style={{color:'#fff', fontWeight:700, fontSize:'1.1rem', lineHeight:1.3}}>{activity.mediaTitle}</div>
+                                {activity.mediaDescription && (
+                                  <div style={{color:'rgba(255,255,255,0.7)', fontSize:'0.9rem', lineHeight:1.5}}>
+                                    {activity.mediaDescription.substring(0,200)}{activity.mediaDescription.length>200?'...':''}
+                                  </div>
+                                )}
+                                {activity.mediaPath && (
+                                  <button 
+                                    onClick={()=>navigate(activity.mediaPath)} 
+                                    className={styles.filterBtn}
+                                    style={{
+                                      marginTop:'auto',
+                                      alignSelf:'flex-start',
+                                      fontSize:'0.85rem',
+                                      padding:'8px 16px',
+                                      background:'linear-gradient(135deg, #00d9ff 0%, #774dda 100%)',
+                                      border:'none',
+                                      color:'white'
+                                    }}
+                                  >
+                                    Detaya Git 
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {activity.activityType === 'comment' && (
+                        <div style={{display:'flex', flexDirection:'column', gap:12}}>
+                          <p className={styles.activityAction} style={{margin:0}}>
+                            <strong>{activity.mediaTitle || (activity.mediaType === 'movie' ? 'Film' : activity.mediaType === 'book' ? 'Kitap' : 'Anime')}</strong> için yorum yaptı
+                          </p>
+                          <p className={styles.commentText}>"{activity.comment}"</p>
+                          {activity.mediaTitle && (
+                            <div style={{display:'flex', gap:16, backgroundColor:'rgba(0,0,0,0.3)', padding:16, borderRadius:12, border:'1px solid rgba(255,255,255,0.05)', marginTop:8}}>
+                              <img 
+                                src={activity.mediaCover} 
+                                alt={activity.mediaTitle} 
+                                style={{width:100, height:150, objectFit:'cover', borderRadius:10, boxShadow:'0 4px 12px rgba(0,0,0,0.5)', flexShrink:0}} 
+                              />
+                              <div style={{flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:8}}>
+                                <div style={{color:'#fff', fontWeight:700, fontSize:'1.1rem', lineHeight:1.3}}>{activity.mediaTitle}</div>
+                                {activity.mediaDescription && (
+                                  <div style={{color:'rgba(255,255,255,0.7)', fontSize:'0.9rem', lineHeight:1.5}}>
+                                    {activity.mediaDescription.substring(0,200)}{activity.mediaDescription.length>200?'...':''}
+                                  </div>
+                                )}
+                                {activity.mediaPath && (
+                                  <button 
+                                    onClick={()=>navigate(activity.mediaPath)} 
+                                    className={styles.filterBtn}
+                                    style={{
+                                      marginTop:'auto',
+                                      alignSelf:'flex-start',
+                                      fontSize:'0.85rem',
+                                      padding:'8px 16px',
+                                      background:'linear-gradient(135deg, #00d9ff 0%, #774dda 100%)',
+                                      border:'none',
+                                      color:'white'
+                                    }}
+                                  >
+                                    Detaya Git �
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {activity.activityType === 'rating' && (
+                        <div style={{display:'flex', flexDirection:'column', gap:16}}>
+                          <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
+                            <span style={{color:'rgba(255,255,255,0.9)', fontSize:'0.95rem'}}>
+                              <strong>{activity.mediaTitle || (activity.mediaType === 'movie' ? 'Film' : activity.mediaType === 'book' ? 'Kitap' : 'Anime')}</strong> için puan verdi
+                            </span>
+                            <span className={styles.ratingBadge}>⭐ {activity.rating}/10</span>
+                          </div>
+                          {activity.mediaTitle && (
+                            <div style={{display:'flex', gap:16, backgroundColor:'rgba(0,0,0,0.3)', padding:16, borderRadius:12, border:'1px solid rgba(255,255,255,0.05)'}}>
+                              <img 
+                                src={activity.mediaCover} 
+                                alt={activity.mediaTitle} 
+                                style={{width:100, height:150, objectFit:'cover', borderRadius:10, boxShadow:'0 4px 12px rgba(0,0,0,0.5)', flexShrink:0}} 
+                              />
+                              <div style={{flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:8}}>
+                                <div style={{color:'#fff', fontWeight:700, fontSize:'1.1rem', lineHeight:1.3}}>{activity.mediaTitle}</div>
+                                {activity.mediaDescription && (
+                                  <div style={{color:'rgba(255,255,255,0.7)', fontSize:'0.9rem', lineHeight:1.5}}>
+                                    {activity.mediaDescription.substring(0,200)}{activity.mediaDescription.length>200?'...':''}
+                                  </div>
+                                )}
+                                {activity.mediaPath && (
+                                  <button 
+                                    onClick={()=>navigate(activity.mediaPath)} 
+                                    className={styles.filterBtn}
+                                    style={{
+                                      marginTop:'auto',
+                                      alignSelf:'flex-start',
+                                      fontSize:'0.85rem',
+                                      padding:'8px 16px',
+                                      background:'linear-gradient(135deg, #00d9ff 0%, #774dda 100%)',
+                                      border:'none',
+                                      color:'white'
+                                    }}
+                                  >
+                                    Detaya Git �
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Tepki ve Yorum B�l�m� */}
+                    <div style={{marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.1)'}}>
+                      {(() => {
+                        const activityKey = `${activity.activityType}_${activity.userId}_${activity.contentId || activity.mediaId}`;
+                        const reactions = activityReactions[activityKey];
+                        const comments = activityComments[activityKey] || [];
+                        const userReaction = reactions?.userReaction;
+
+                        return (
+                          <>
+                            {/* Tepki Butonları */}
+                            <div style={{display:'flex', gap:12, alignItems:'center', flexWrap:'wrap', marginBottom:12}}>
+                              {['like', 'love', 'funny', 'sad'].map(type => {
+                                const count = reactions?.reactionCounts?.[type] || 0;
+                                const isActive = userReaction?.hasReaction && userReaction?.reactionType === type;
+                                const emoji = type === 'like' ? '👍' : type === 'love' ? '❤️' : type === 'funny' ? '😂' : '😢';
+                                
+                                return (
+                                  <button
+                                    key={type}
+                                    onClick={() => handleActivityReaction(activity, type)}
+                                    style={{
+                                      display:'flex',
+                                      alignItems:'center',
+                                      gap:6,
+                                      padding:'6px 12px',
+                                      borderRadius:20,
+                                      border: isActive ? '2px solid rgba(0,217,255,0.8)' : '1px solid rgba(255,255,255,0.2)',
+                                      background: isActive ? 'rgba(0,217,255,0.2)' : 'rgba(255,255,255,0.05)',
+                                      color:'white',
+                                      cursor:'pointer',
+                                      fontSize:'0.9rem',
+                                      transition:'all 0.3s ease'
+                                    }}
+                                    onMouseOver={(e) => e.currentTarget.style.background = 'rgba(0,217,255,0.15)'}
+                                    onMouseOut={(e) => e.currentTarget.style.background = isActive ? 'rgba(0,217,255,0.2)' : 'rgba(255,255,255,0.05)'}
+                                  >
+                                    <span>{emoji}</span>
+                                    {count > 0 && <span style={{fontSize:'0.85rem',fontWeight:600}}>{count}</span>}
+                                  </button>
+                                );
+                              })}
+                              
+                              <button
+                                onClick={() => setShowComments(prev => ({...prev, [activityKey]: !prev[activityKey]}))}
+                                style={{
+                                  display:'flex',
+                                  alignItems:'center',
+                                  gap:6,
+                                  padding:'6px 12px',
+                                  borderRadius:20,
+                                  border:'1px solid rgba(255,255,255,0.2)',
+                                  background:'rgba(255,255,255,0.05)',
+                                  color:'white',
+                                  cursor:'pointer',
+                                  fontSize:'0.9rem',
+                                  marginLeft:'auto'
+                                }}
+                              >
+                                💬 {comments.length > 0 && <span>{comments.length}</span>}
+                              </button>
+                            </div>
+
+                            {/* Yorum Bölümü */}
+                            {showComments[activityKey] && (
+                              <div style={{marginTop:12, padding:12, background:'rgba(0,0,0,0.2)', borderRadius:8}}>
+                                {/* Yorum Girişi */}
+                                <div style={{display:'flex', gap:8, marginBottom:12}}>
+                                  <input
+                                    type="text"
+                                    placeholder="Bir yorum yazın..."
+                                    value={newComment[activityKey] || ''}
+                                    onChange={(e) => setNewComment(prev => ({...prev, [activityKey]: e.target.value}))}
+                                    style={{
+                                      flex:1,
+                                      padding:'8px 12px',
+                                      borderRadius:20,
+                                      border:'1px solid rgba(255,255,255,0.2)',
+                                      background:'rgba(255,255,255,0.1)',
+                                      color:'white',
+                                      fontSize:'0.9rem'
+                                    }}
+                                    onKeyPress={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleActivityComment(activity);
+                                      }
+                                    }}
+                                  />
+                                  <button
+                                    onClick={() => handleActivityComment(activity)}
+                                    style={{
+                                      padding:'8px 16px',
+                                      borderRadius:20,
+                                      border:'none',
+                                      background:'linear-gradient(135deg, #00d9ff 0%, #774dda 100%)',
+                                      color:'white',
+                                      cursor:'pointer',
+                                      fontSize:'0.9rem',
+                                      fontWeight:600
+                                    }}
+                                  >
+                                    Gönder
+                                  </button>
+                                </div>
+
+                                {/* Yorumlar Listesi */}
+                                {comments.length > 0 && (
+                                  <div style={{display:'flex', flexDirection:'column', gap:8}}>
+                                    {comments.map((c, idx) => (
+                                      <div key={idx} style={{padding:8, background:'rgba(255,255,255,0.05)', borderRadius:8}}>
+                                        <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:4}}>
+                                          <span style={{fontWeight:700, color:'#00d9ff', fontSize:'0.85rem'}}>
+                                            {c.userFullName || c.userName}
+                                          </span>
+                                          <span style={{color:'rgba(255,255,255,0.5)', fontSize:'0.75rem'}}>
+                                            {getTimeAgo(c.createdAt)}
+                                          </span>
+                                        </div>
+                                        <div style={{color:'rgba(255,255,255,0.9)', fontSize:'0.9rem'}}>
+                                          {c.comment}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className={styles.filmGrid}>
           {filmler.length > 0 ? (
             filmler.map((item) => {
@@ -363,7 +964,7 @@ function Home() {
               }
 
               const handleClick = () => {
-                // navigasyondan önce home durumunu kaydet
+                // navigasyondan �nce home durumunu kaydet
                 saveHomeState();
                 if (isUser) {
                   const targetEmail = (item.Email || item.email || item.Email) || null
@@ -396,7 +997,7 @@ function Home() {
               );
             })
           ) : (
-            // Eğer arama yapıldı ama sonuç yoksa mesaj göster
+            // E�er arama yap�ld� ama sonu� yoksa mesaj g�ster
             searchPerformed ? (
               <div style={{marginTop:"100px", textAlign:"center", color:"#ccc"}}>
                 {aramaMetni ? `Aradığınız "${aramaMetni}" bulunamadı.` : 'Aradığınız şey bulunamadı.'}

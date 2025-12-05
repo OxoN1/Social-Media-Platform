@@ -39,6 +39,21 @@ namespace YazLab2.Controllers
             _httpClient = new HttpClient(); 
         }
 
+        [HttpGet("populer")]
+        public async Task<IActionResult> GetPopulerBooks()
+        {
+            string apiKey = _config["GoogleBooks:ApiKey"];
+            string url = $"https://www.googleapis.com/books/v1/volumes?q=subject:fiction&orderBy=relevance&maxResults=30&key={apiKey}";
+
+            var response = await _httpClient.GetAsync(url);
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync();
+                return Ok(json);
+            }
+            return StatusCode((int)response.StatusCode, "Popüler kitaplar alınamadı");
+        }
+
         [HttpGet("search")]
         public async Task<IActionResult> SearchBooks([FromQuery] string query)
         {
