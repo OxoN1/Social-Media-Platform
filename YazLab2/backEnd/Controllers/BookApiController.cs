@@ -93,7 +93,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection");
+                string connStr = _config.GetConnectionString("MyDatabaseConnection");
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -146,7 +146,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection");
+                string connStr = _config.GetConnectionString("MyDatabaseConnection");
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -184,7 +184,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection");
+                string connStr = _config.GetConnectionString("MyDatabaseConnection");
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -227,7 +227,7 @@ namespace YazLab2.Controllers
                 if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(bookId))
                     return Ok(new { isLiked = false, rating = 0 });
 
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 if (string.IsNullOrEmpty(connStr))
                     return StatusCode(500, new { message = "Database bağlantı hatası" });
 
@@ -281,7 +281,7 @@ namespace YazLab2.Controllers
                 if (string.IsNullOrEmpty(bookId))
                     return Ok(new System.Collections.Generic.List<object>());
 
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 if (string.IsNullOrEmpty(connStr))
                     return Ok(new System.Collections.Generic.List<object>());
 

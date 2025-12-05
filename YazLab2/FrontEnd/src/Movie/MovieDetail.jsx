@@ -354,7 +354,7 @@ function MovieDetail() {
             <div className={styles.ratingSection}>
               <span className={styles.ratingLabel}>Puanla:</span>
               <div className={styles.stars}>
-                {[1,2,3,4,5].map(star => (
+                {[1,2,3,4,5,6,7,8,9,10].map(star => (
                   <svg key={star} className={styles.starIcon} viewBox="0 0 24 24"
                     fill={star <= (hoveredStar || userRating) ? '#ffd700' : 'none'}
                     stroke="#ffd700" strokeWidth="2"
@@ -363,7 +363,7 @@ function MovieDetail() {
                   </svg>
                 ))}
               </div>
-              {userRating > 0 && <span className={styles.ratingValue}>({userRating}/5)</span>}
+              {userRating > 0 && <span className={styles.ratingValue}>({userRating}/10)</span>}
             </div>
           </div>
 

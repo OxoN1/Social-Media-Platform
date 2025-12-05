@@ -85,7 +85,7 @@ public static class Database
                     KullaniciId INT NOT NULL,
                     MediaType ENUM('movie', 'book', 'anime') NOT NULL,
                     MediaId VARCHAR(100) NOT NULL,
-                    Rating DECIMAL(2,1) NOT NULL CHECK (Rating >= 0 AND Rating <= 5),
+                    Rating DECIMAL(3,1) NOT NULL CHECK (Rating >= 0 AND Rating <= 10),
                     CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
                     UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 

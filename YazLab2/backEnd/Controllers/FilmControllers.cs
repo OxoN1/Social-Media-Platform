@@ -59,10 +59,20 @@ namespace YazLab2.Controllers
         }
 
         [HttpGet("ara")]
-        public async Task<IActionResult> FilmAra([FromQuery] string sorgu)
+        public async Task<IActionResult> FilmAra(
+            [FromQuery] string sorgu,
+            [FromQuery] string? genre = null,
+            [FromQuery] int? year = null,
+            [FromQuery] double? minRating = null)
         {
             string apiKey = _config["TMDB:ApiKey"] ?? "";
             string url = $"https://api.themoviedb.org/3/search/movie?api_key={apiKey}&query={sorgu}&language=tr-TR";
+            
+            // Yıl filtresi
+            if (year.HasValue)
+            {
+                url += $"&year={year.Value}";
+            }
 
             var response = await _httpClient.GetAsync(url);
             if (response.IsSuccessStatusCode)
@@ -109,7 +119,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -162,7 +172,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -200,7 +210,7 @@ namespace YazLab2.Controllers
         {
             try
             {
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 using (var conn = new MySqlConnection(connStr))
                 {
                     conn.Open();
@@ -243,7 +253,7 @@ namespace YazLab2.Controllers
                 if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(movieId))
                     return Ok(new { isLiked = false, rating = 0 });
 
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 if (string.IsNullOrEmpty(connStr))
                     return StatusCode(500, new { message = "Database bağlantı hatası" });
 
@@ -297,7 +307,7 @@ namespace YazLab2.Controllers
                 if (string.IsNullOrEmpty(movieId))
                     return Ok(new System.Collections.Generic.List<object>());
 
-                string connStr = _config.GetConnectionString("MyConnection") ?? "";
+                string connStr = _config.GetConnectionString("MyDatabaseConnection") ?? "";
                 if (string.IsNullOrEmpty(connStr))
                     return Ok(new System.Collections.Generic.List<object>());
 

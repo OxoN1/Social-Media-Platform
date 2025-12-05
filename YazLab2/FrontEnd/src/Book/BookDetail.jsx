@@ -333,7 +333,7 @@ function BookDetail() {
             <div className="ratingSection">
               <span className="ratingLabel">Puanla:</span>
               <div className="stars">
-                {[1, 2, 3, 4, 5].map((star) => (
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => (
                   <svg
                     key={star}
                     className="starIcon"
@@ -350,7 +350,7 @@ function BookDetail() {
                 ))}
               </div>
               {userRating > 0 && (
-                <span className="ratingValue">({userRating}/5)</span>
+                <span className="ratingValue">({userRating}/10)</span>
               )}
             </div>
           </div>

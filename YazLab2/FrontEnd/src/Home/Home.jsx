@@ -16,6 +16,7 @@ function Home() {
   const [aktifFiltre, setAktifFiltre] = useState("hepsi");
   const [searchPerformed, setSearchPerformed] = useState(false);
   const searchRef = useRef(null);
+  const filterRef = useRef(null);
   const isSelection = useRef(false);
   const email = localStorage.getItem('userEmail') || null;
   const [userId, setUserId] = useState(null);
@@ -26,6 +27,12 @@ function Home() {
   const [newComment, setNewComment] = useState({});
   const [showPopular, setShowPopular] = useState(false);
   const [popularContent, setPopularContent] = useState([]);
+  
+  // Gelişmiş Filtreler
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [filterGenre, setFilterGenre] = useState('');
+  const [filterYear, setFilterYear] = useState('');
+  const [filterMinRating, setFilterMinRating] = useState('');
 
   const STORAGE_KEY = 'home_state_v1';
 
@@ -224,6 +231,9 @@ function Home() {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setOneriler([]);
       }
+      if (filterRef.current && !filterRef.current.contains(e.target)) {
+        setShowAdvancedFilters(false);
+      }
     };
     document.addEventListener("mousedown", disariTiklandi);
     return () => document.removeEventListener("mousedown", disariTiklandi);
@@ -236,7 +246,7 @@ function Home() {
 
   useEffect(() => {
     if (isSelection.current) { isSelection.current = false; return; }
-    if (aramaMetni.length < 2) { setOneriler([]); return; }
+    if (aramaMetni.length < 2 || showAdvancedFilters) { setOneriler([]); return; }
 
     const gecikme = setTimeout(async () => {
       try {
@@ -259,21 +269,51 @@ function Home() {
     }, 500);
 
     return () => clearTimeout(gecikme);
-  }, [aramaMetni]);
+  }, [aramaMetni, showAdvancedFilters]);
 
   const aramaYap = async (e) => {
     e.preventDefault();
     if (!aramaMetni) return;
     let birlesikSonuclar = [];
     try {
-      const filmIstegi = (aktifFiltre === "hepsi" || aktifFiltre === "film")
-        ? fetch(`http://localhost:5000/api/movies/ara?sorgu=${encodeURIComponent(aramaMetni)}`).then(async res => safeJson(res))
-        : Promise.resolve(null);
+      // Filtre parametrelerini hazırla
+      const genreMap = {
+        'action': '28', 'adventure': '12', 'comedy': '35', 'drama': '18',
+        'fantasy': '14', 'horror': '27', 'mystery': '9648', 'romance': '10749',
+        'sci-fi': '878', 'thriller': '53'
+      };
+      
+      // Film için birden fazla sayfa çek
+      const filmPromises = [];
+      if (aktifFiltre === "hepsi" || aktifFiltre === "film") {
+        for (let page = 1; page <= 3; page++) {
+          const filmParams = new URLSearchParams({ 
+            sorgu: aramaMetni,
+            page: page.toString()
+          });
+          if (filterGenre && genreMap[filterGenre]) filmParams.append('genre', genreMap[filterGenre]);
+          if (filterYear) filmParams.append('year', filterYear);
+          if (filterMinRating) filmParams.append('minRating', filterMinRating);
+          
+          filmPromises.push(
+            fetch(`http://localhost:5000/api/movies/ara?${filmParams.toString()}`)
+              .then(async res => safeJson(res))
+          );
+        }
+      }
 
-      const kitapIstegi = (aktifFiltre === "hepsi" || aktifFiltre === "kitap")
-        ? fetch(`http://localhost:5000/api/books/search?query=${encodeURIComponent(aramaMetni)}`).then(async res => safeJson(res))
-        : Promise.resolve(null);
+      // Kitap için birden fazla sayfa
+      const kitapPromises = [];
+      if (aktifFiltre === "hepsi" || aktifFiltre === "kitap") {
+        for (let i = 0; i < 2; i++) {
+          kitapPromises.push(
+            fetch(`http://localhost:5000/api/books/search?query=${encodeURIComponent(aramaMetni)}&startIndex=${i * 40}&maxResults=40`)
+              .then(async res => safeJson(res))
+          );
+        }
+      }
 
+      // Anime için
       const animeIstegi = (aktifFiltre === "hepsi" || aktifFiltre === "anime")
         ? fetch(`http://localhost:5000/api/anime/search?query=${encodeURIComponent(aramaMetni)}`).then(async res => safeJson(res))
         : Promise.resolve(null);
@@ -282,15 +322,45 @@ function Home() {
         ? fetch(`http://localhost:5000/api/auth/search?q=${encodeURIComponent(aramaMetni)}`).then(async res => safeJson(res))
         : Promise.resolve(null);
 
-      const [filmData, kitapData, animeData, kisiData] = await Promise.all([filmIstegi, kitapIstegi, animeIstegi, kisiIstegi]);
+      // Tüm istekleri bekle
+      const filmResponses = filmPromises.length > 0 ? await Promise.all(filmPromises) : [];
+      const kitapResponses = kitapPromises.length > 0 ? await Promise.all(kitapPromises) : [];
+      const animeData = await animeIstegi;
+      const kisiData = await kisiIstegi;
 
-      if (filmData && filmData.results) birlesikSonuclar.push(...filmData.results.map(item => ({ ...item, tur: 'film' })));
-      if (kitapData && kitapData.items) birlesikSonuclar.push(...kitapData.items.map(item => ({ ...item, tur: 'kitap' })));
+      // Film sonuçlarını birleştir ve tekrarları kaldır
+      const filmIdSet = new Set();
+      filmResponses.forEach(filmData => {
+        if (filmData && filmData.results) {
+          filmData.results.forEach(item => {
+            if (!filmIdSet.has(item.id)) {
+              filmIdSet.add(item.id);
+              birlesikSonuclar.push({ ...item, tur: 'film' });
+            }
+          });
+        }
+      });
+
+      // Kitap sonuçlarını birleştir ve tekrarları kaldır
+      const kitapIdSet = new Set();
+      kitapResponses.forEach(kitapData => {
+        if (kitapData && kitapData.items) {
+          kitapData.items.forEach(item => {
+            const kitapId = item.id || item.volumeInfo?.industryIdentifiers?.[0]?.identifier;
+            if (kitapId && !kitapIdSet.has(kitapId)) {
+              kitapIdSet.add(kitapId);
+              birlesikSonuclar.push({ ...item, tur: 'kitap' });
+            }
+          });
+        }
+      });
+
       if (animeData && animeData.data) birlesikSonuclar.push(...animeData.data.map(item => ({ ...item.node, tur: 'anime' })));
       if (kisiData && kisiData.kullanicilar) birlesikSonuclar.push(...kisiData.kullanicilar.map(u => ({ ...normalizeUserItem(u), tur: 'kisi' })));
+      
       setFilmler(birlesikSonuclar);
       setSearchPerformed(true);
-      // yeni sonu�lar� kaydet
+      // yeni sonuçları kaydet
       saveHomeState();
     } catch (error) {
       console.error("Hata:", error);
@@ -584,6 +654,76 @@ function Home() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               </button>
             </form>
+            
+            <div ref={filterRef}>
+              <button 
+                className={styles.filterToggleBtn} 
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                title="Gelişmiş Filtreler"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                Filtrele
+              </button>
+
+              {showAdvancedFilters && (
+                <div className={styles.advancedFilters}>
+                <h3 style={{margin:'0 0 16px 0', color:'#fff', fontSize:'1.1rem'}}>Filtreler</h3>
+                <div className={styles.filterRow}>
+                  <label>Tür:</label>
+                  <select value={filterGenre} onChange={(e) => setFilterGenre(e.target.value)}>
+                    <option value="">Tümü</option>
+                    <option value="action">Aksiyon</option>
+                    <option value="adventure">Macera</option>
+                    <option value="comedy">Komedi</option>
+                    <option value="drama">Drama</option>
+                    <option value="fantasy">Fantastik</option>
+                    <option value="horror">Korku</option>
+                    <option value="mystery">Gizem</option>
+                    <option value="romance">Romantik</option>
+                    <option value="sci-fi">Bilim Kurgu</option>
+                    <option value="thriller">Gerilim</option>
+                  </select>
+                </div>
+                <div className={styles.filterRow}>
+                  <label>Yıl:</label>
+                  <input 
+                    type="number" 
+                    placeholder="Örn: 2020" 
+                    value={filterYear} 
+                    onChange={(e) => setFilterYear(e.target.value)}
+                    min="1900"
+                    max="2025"
+                  />
+                </div>
+                <div className={styles.filterRow}>
+                  <label>Min. Puan:</label>
+                  <input 
+                    type="number" 
+                    placeholder="0-10" 
+                    value={filterMinRating} 
+                    onChange={(e) => setFilterMinRating(e.target.value)}
+                    min="0"
+                    max="10"
+                    step="0.1"
+                  />
+                </div>
+                <div className={styles.filterActions}>
+                  <button 
+                    className={styles.filterClearBtn} 
+                    onClick={() => {
+                      setFilterGenre('');
+                      setFilterYear('');
+                      setFilterMinRating('');
+                    }}
+                  >
+                    Temizle
+                  </button>
+                </div>
+              </div>
+            )}
+            </div>
 
             {oneriler.length > 0 && (
               <div className={styles.suggestionsBox}>
@@ -938,9 +1078,97 @@ function Home() {
           </div>
         )}
 
-        <div className={styles.filmGrid}>
-          {filmler.length > 0 ? (
-            filmler.map((item) => {
+        {searchPerformed && (
+          <div className={styles.filmGrid}>
+            {(() => {
+              // Filtreleme mantığı
+              let filteredFilmler = [...filmler];
+            
+            // Tür filtresi (sadece film ve anime için)
+            if (filterGenre) {
+              filteredFilmler = filteredFilmler.filter(item => {
+                if (item.tur === 'film') {
+                  const genres = item.genre_ids || [];
+                  const genreMap = {
+                    'action': 28, 'adventure': 12, 'comedy': 35, 'drama': 18,
+                    'fantasy': 14, 'horror': 27, 'mystery': 9648, 'romance': 10749,
+                    'sci-fi': 878, 'thriller': 53
+                  };
+                  return genres.includes(genreMap[filterGenre]);
+                } else if (item.tur === 'anime') {
+                  const genres = item.genres || [];
+                  const genreName = filterGenre.toLowerCase();
+                  return genres.some(g => {
+                    const name = (g.name || '').toLowerCase();
+                    return name.includes(genreName) || 
+                           name === genreName ||
+                           (genreName === 'action' && name === 'action') ||
+                           (genreName === 'adventure' && name === 'adventure') ||
+                           (genreName === 'comedy' && name === 'comedy') ||
+                           (genreName === 'drama' && name === 'drama') ||
+                           (genreName === 'fantasy' && name === 'fantasy') ||
+                           (genreName === 'horror' && name === 'horror') ||
+                           (genreName === 'mystery' && name === 'mystery') ||
+                           (genreName === 'romance' && name === 'romance') ||
+                           (genreName === 'sci-fi' && (name === 'sci-fi' || name === 'sci fi')) ||
+                           (genreName === 'thriller' && name === 'thriller');
+                  });
+                } else if (item.tur === 'kitap') {
+                  const categories = item.volumeInfo?.categories || [];
+                  const genreName = filterGenre.toLowerCase();
+                  return categories.some(cat => cat.toLowerCase().includes(genreName));
+                }
+                return false; // Kişiler için filtre uygulanmaz, gösterme
+              });
+            }
+            
+            // Yıl filtresi
+            if (filterYear) {
+              const targetYear = parseInt(filterYear);
+              filteredFilmler = filteredFilmler.filter(item => {
+                if (item.tur === 'film') {
+                  if (!item.release_date) return false;
+                  const releaseYear = new Date(item.release_date).getFullYear();
+                  return releaseYear === targetYear;
+                } else if (item.tur === 'anime') {
+                  if (!item.start_date) return false;
+                  const startYear = new Date(item.start_date).getFullYear();
+                  return startYear === targetYear;
+                } else if (item.tur === 'kitap') {
+                  if (!item.volumeInfo?.publishedDate) return false;
+                  try {
+                    const pubDate = item.volumeInfo.publishedDate;
+                    // Sadece yıl olabilir (örn: "2020") veya tam tarih (örn: "2020-05-15")
+                    const year = parseInt(pubDate.split('-')[0]);
+                    return year === targetYear;
+                  } catch {
+                    return false;
+                  }
+                }
+                return false;
+              });
+            }
+            
+            // Minimum puan filtresi
+            if (filterMinRating) {
+              const minRating = parseFloat(filterMinRating);
+              filteredFilmler = filteredFilmler.filter(item => {
+                if (item.tur === 'film') {
+                  const rating = item.vote_average || 0;
+                  return rating >= minRating;
+                } else if (item.tur === 'anime') {
+                  const rating = item.mean || 0;
+                  return rating >= minRating;
+                } else if (item.tur === 'kitap') {
+                  const rating = item.volumeInfo?.averageRating || 0;
+                  return rating >= minRating;
+                }
+                return false;
+              });
+            }
+            
+            return filteredFilmler.length > 0 ? (
+              filteredFilmler.map((item) => {
               const isUser = item.tur === 'kisi';
               let title = '';
               let image = null;
@@ -997,16 +1225,16 @@ function Home() {
               );
             })
           ) : (
-            // E�er arama yap�ld� ama sonu� yoksa mesaj g�ster
+            // Eğer arama yapıldı ama sonuç yoksa mesaj göster
             searchPerformed ? (
               <div style={{marginTop:"100px", textAlign:"center", color:"#ccc"}}>
                 {aramaMetni ? `Aradığınız "${aramaMetni}" bulunamadı.` : 'Aradığınız şey bulunamadı.'}
               </div>
-            ) : (
-              <div style={{marginTop:"100px", textAlign:"center", color:"#666"}} />
-            )
-          )}
-        </div>
+            ) : null
+          );
+          })()}
+          </div>
+        )}
       </main>
     </div>
   );
