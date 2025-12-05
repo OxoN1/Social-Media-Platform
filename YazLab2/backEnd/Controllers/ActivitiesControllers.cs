@@ -105,6 +105,7 @@ public class ActivitiesController: ControllerBase
             Console.WriteLine($"⭐ Puan Sayısı: {ratings.Count}");
   
 
+
             // Tüm aktiviteleri birleştir ve tarihe göre sırala
             activities.AddRange(reactions);
             activities.AddRange(comments);
@@ -128,6 +129,60 @@ public class ActivitiesController: ControllerBase
         catch (Exception ex)
         {
             Console.WriteLine($"❌ HATA: {ex.Message}");
+            Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+            Console.WriteLine("=====================================\n");
+            return Ok(new { activities = new List<object>() });
+        }
+    }
+
+    // Yeni endpoint: belirli bir kullanıcının son aktivitelerini getir (son 7)
+    [HttpGet("user-activities/{userId}")]
+    public async Task<IActionResult> GetUserActivities(int userId)
+    {
+        var connectionString = _config.GetConnectionString("MyDatabaseConnection");
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            return Ok(new { activities = new List<object>() });
+        }
+
+        try
+        {
+            Console.WriteLine($"========== KULLANICI AKTİVİTELERİ ==========");
+            Console.WriteLine($"Hedef Kullanıcı ID: {userId}");
+            Console.WriteLine($"İstek Zamanı: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+
+            var activities = new List<object>();
+
+            // Kullanıcının kendi reaksiyon, yorum ve puan aktivitelerini çek
+            var reactions = await GetRecentReactions(connectionString, new List<int> { userId });
+            Console.WriteLine($"📊 Reaction (kullanıcı): {reactions.Count}");
+
+            var comments = await GetRecentComments(connectionString, new List<int> { userId });
+            Console.WriteLine($"💬 Yorum (kullanıcı): {comments.Count}");
+
+            var ratings = await GetRecentRatings(connectionString, new List<int> { userId });
+            Console.WriteLine($"⭐ Puan (kullanıcı): {ratings.Count}");
+
+            activities.AddRange(reactions);
+            activities.AddRange(comments);
+            activities.AddRange(ratings);
+
+            // Tüm aktiviteleri tarihe göre sırala ve son 7'yi al
+            activities = activities.OrderByDescending(a =>
+            {
+                var activityType = a.GetType();
+                var createdAtProp = activityType.GetProperty("createdAt");
+                return createdAtProp?.GetValue(a) as DateTime? ?? DateTime.MinValue;
+            }).Take(7).ToList();
+
+            Console.WriteLine($"✅ Kullanıcı Aktiviteleri (sıralı, son 7): {activities.Count}");
+            Console.WriteLine("=====================================\n");
+
+            return Ok(new { activities });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ HATA (GetUserActivities): {ex.Message}");
             Console.WriteLine($"Stack Trace: {ex.StackTrace}");
             Console.WriteLine("=====================================\n");
             return Ok(new { activities = new List<object>() });
@@ -166,28 +221,47 @@ public class ActivitiesController: ControllerBase
                     LIMIT 30";
             }
 
-           
-
             using (var command = new MySqlCommand(query, connection))
             {
                 using (var reader = await command.ExecuteReaderAsync())
                 {
                     while (await reader.ReadAsync())
                     {
-                        var reaction = new
+                        // ContentId sütunu bazen INT bazen VARCHAR olabilir -> safe okuma
+                        var contentIdObj = reader.IsDBNull(reader.GetOrdinal("ContentId")) ? null : reader.GetValue(reader.GetOrdinal("ContentId"));
+                        var contentIdStr = contentIdObj?.ToString() ?? "";
+
+                        var reactionType = reader.IsDBNull(reader.GetOrdinal("ReactionType")) ? "like" : reader.GetString(reader.GetOrdinal("ReactionType"));
+
+                        // Profil resmi varsa byte[] -> base64 çevir
+                        string profilBase64 = null;
+                        var profilOrdinal = reader.GetOrdinal("ProfilResmi");
+                        if (!reader.IsDBNull(profilOrdinal))
+                        {
+                            try
+                            {
+                                var bytes = (byte[])reader["ProfilResmi"];
+                                profilBase64 = Convert.ToBase64String(bytes);
+                            }
+                            catch { profilBase64 = null; }
+                        }
+
+                        reactions.Add(new
                         {
                             activityType = "reaction",
                             userId = reader.GetInt32(reader.GetOrdinal("UserId")),
                             userName = reader.IsDBNull(reader.GetOrdinal("KullaniciAdi")) ? "" : reader.GetString(reader.GetOrdinal("KullaniciAdi")),
                             userFullName = $"{(reader.IsDBNull(reader.GetOrdinal("Isim")) ? "" : reader.GetString(reader.GetOrdinal("Isim")))} {(reader.IsDBNull(reader.GetOrdinal("Soyisim")) ? "" : reader.GetString(reader.GetOrdinal("Soyisim")))}".Trim(),
                             userEmail = reader.IsDBNull(reader.GetOrdinal("Email")) ? "" : reader.GetString(reader.GetOrdinal("Email")),
-                            contentType = reader.GetString(reader.GetOrdinal("ContentType")),
-                            contentId = reader.GetInt32(reader.GetOrdinal("ContentId")).ToString(),
-                            reactionType = reader.IsDBNull(reader.GetOrdinal("ReactionType")) ? null : reader.GetString(reader.GetOrdinal("ReactionType")),
-                            createdAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
-                        };
-                        reactions.Add(reaction);
-                        
+                            contentType = reader.IsDBNull(reader.GetOrdinal("ContentType")) ? "" : reader.GetString(reader.GetOrdinal("ContentType")),
+                            contentId = contentIdStr,
+                            reactionType = reactionType,
+                            createdAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+                            // Profil resmi için farklı isimler döndürülüyor (frontend çeşitli isimlere bakıyor)
+                            ProfilResmiBase64 = profilBase64,
+                            userProfilResmiBase64 = profilBase64,
+                            userProfileImage = profilBase64
+                        });
                     }
                 }
             }
@@ -236,6 +310,22 @@ public class ActivitiesController: ControllerBase
                 {
                     while (await reader.ReadAsync())
                     {
+                        var mediaIdObj = reader.IsDBNull(reader.GetOrdinal("MediaId")) ? null : reader.GetValue(reader.GetOrdinal("MediaId"));
+                        var mediaIdStr = mediaIdObj?.ToString() ?? "";
+
+                        // Profil resmi varsa byte[] -> base64 çevir
+                        string profilBase64 = null;
+                        var profilOrdinal = reader.GetOrdinal("ProfilResmi");
+                        if (!reader.IsDBNull(profilOrdinal))
+                        {
+                            try
+                            {
+                                var bytes = (byte[])reader["ProfilResmi"];
+                                profilBase64 = Convert.ToBase64String(bytes);
+                            }
+                            catch { profilBase64 = null; }
+                        }
+
                         comments.Add(new
                         {
                             activityType = "comment",
@@ -243,10 +333,13 @@ public class ActivitiesController: ControllerBase
                             userName = reader.IsDBNull(reader.GetOrdinal("KullaniciAdi")) ? "" : reader.GetString(reader.GetOrdinal("KullaniciAdi")),
                             userFullName = $"{(reader.IsDBNull(reader.GetOrdinal("Isim")) ? "" : reader.GetString(reader.GetOrdinal("Isim")))} {(reader.IsDBNull(reader.GetOrdinal("Soyisim")) ? "" : reader.GetString(reader.GetOrdinal("Soyisim")))}".Trim(),
                             userEmail = reader.IsDBNull(reader.GetOrdinal("Email")) ? "" : reader.GetString(reader.GetOrdinal("Email")),
-                            mediaType = reader.GetString(reader.GetOrdinal("MediaType")),
-                            mediaId = reader.GetInt32(reader.GetOrdinal("MediaId")).ToString(),
-                            comment = reader.GetString(reader.GetOrdinal("Comment")),
-                            createdAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
+                            mediaType = reader.IsDBNull(reader.GetOrdinal("MediaType")) ? "" : reader.GetString(reader.GetOrdinal("MediaType")),
+                            mediaId = mediaIdStr,
+                            comment = reader.IsDBNull(reader.GetOrdinal("Comment")) ? "" : reader.GetString(reader.GetOrdinal("Comment")),
+                            createdAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+                            ProfilResmiBase64 = profilBase64,
+                            userProfilResmiBase64 = profilBase64,
+                            userProfileImage = profilBase64
                         });
                     }
                 }
@@ -295,6 +388,23 @@ public class ActivitiesController: ControllerBase
                 {
                     while (await reader.ReadAsync())
                     {
+                        var mediaIdObj = reader.IsDBNull(reader.GetOrdinal("MediaId")) ? null : reader.GetValue(reader.GetOrdinal("MediaId"));
+                        var mediaIdStr = mediaIdObj?.ToString() ?? "";
+                        var ratingVal = reader.IsDBNull(reader.GetOrdinal("Rating")) ? 0m : reader.GetDecimal(reader.GetOrdinal("Rating"));
+
+                        // Profil resmi varsa byte[] -> base64 çevir
+                        string profilBase64 = null;
+                        var profilOrdinal = reader.GetOrdinal("ProfilResmi");
+                        if (!reader.IsDBNull(profilOrdinal))
+                        {
+                            try
+                            {
+                                var bytes = (byte[])reader["ProfilResmi"];
+                                profilBase64 = Convert.ToBase64String(bytes);
+                            }
+                            catch { profilBase64 = null; }
+                        }
+
                         ratings.Add(new
                         {
                             activityType = "rating",
@@ -302,10 +412,13 @@ public class ActivitiesController: ControllerBase
                             userName = reader.IsDBNull(reader.GetOrdinal("KullaniciAdi")) ? "" : reader.GetString(reader.GetOrdinal("KullaniciAdi")),
                             userFullName = $"{(reader.IsDBNull(reader.GetOrdinal("Isim")) ? "" : reader.GetString(reader.GetOrdinal("Isim")))} {(reader.IsDBNull(reader.GetOrdinal("Soyisim")) ? "" : reader.GetString(reader.GetOrdinal("Soyisim")))}".Trim(),
                             userEmail = reader.IsDBNull(reader.GetOrdinal("Email")) ? "" : reader.GetString(reader.GetOrdinal("Email")),
-                            mediaType = reader.GetString(reader.GetOrdinal("MediaType")),
-                            mediaId = reader.GetInt32(reader.GetOrdinal("MediaId")).ToString(),
-                            rating = reader.GetDecimal(reader.GetOrdinal("Rating")),
-                            createdAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
+                            mediaType = reader.IsDBNull(reader.GetOrdinal("MediaType")) ? "" : reader.GetString(reader.GetOrdinal("MediaType")),
+                            mediaId = mediaIdStr,
+                            rating = ratingVal,
+                            createdAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+                            ProfilResmiBase64 = profilBase64,
+                            userProfilResmiBase64 = profilBase64,
+                            userProfileImage = profilBase64
                         });
                     }
                 }

@@ -42,14 +42,19 @@ function Home() {
     else setAktifFiltre(tip);
   };
 
+  // extractBase64 artık TUTARLI şekilde tam "data:" url döndürecek veya null döndürecek
   const extractBase64 = (val) => {
     if (!val) return null;
     if (typeof val !== 'string') return null;
-    if (val.startsWith('data:')) {
-      const parts = val.split(',');
-      return parts[1] || null;
+    const trimmed = val.trim();
+    if (trimmed.startsWith('data:')) {
+      // zaten bir data url ise olduğu gibi döndür
+      return trimmed;
     }
-    return val;
+    // bazen backend direkt base64 döner; kontrol edip data url oluştur
+    const maybe = trimmed.replace(/\s+/g, '');
+    const isB64 = /^[A-Za-z0-9+/=]+$/.test(maybe) && maybe.length > 50;
+    return isB64 ? `data:image/png;base64,${maybe}` : null;
   };
 
   const svgPlaceholder = (label, w = 200, h = 200, bg = '#e6e6e6', fg = '#666') => {
@@ -61,7 +66,7 @@ function Home() {
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   };
 
-  // Aktivite ��elerini zenginle�tir: kapak g�rseli, ba�l�k, a��klama ve t�klanabilir yol
+  // Aktivite öğelerini zenginleştir: şimdi array döndürüyor, state'i çağıran yer ayarlıyor
   const enrichActivities = async (items) => {
     try {
       const tasks = items.map(async (a) => {
@@ -114,10 +119,10 @@ function Home() {
         return a;
       });
       const enriched = await Promise.all(tasks);
-      setActivities(enriched);
+      return enriched;
     } catch (e) {
       console.warn('enrichActivities error', e);
-      setActivities(items);
+      return items;
     }
   };
 
@@ -197,6 +202,7 @@ function Home() {
           raw.profilResmi ||
           raw.ProfilResmi ||
           null;
+        // artık extractBase64 tam data-url döndürüyor, direkt set et
         setAvatarBase64(extractBase64(possibleAvatar));
       } catch (err) { console.error(err); } 
       finally { setLoading(false); }
@@ -215,12 +221,23 @@ function Home() {
         if (!res.ok) return;
         const data = await res.json();
         const raw = data.activities || [];
-        // aktiviteleri medya bilgileri ile zenginle�tir
-        await enrichActivities(raw);
-        // Her aktivite i�in tepki ve yorumlar� y�kle
-        await loadActivityInteractions(raw);
+
+        // aktiviteleri medya bilgileri ile zenginleştir (dönüş değeri enriched array)
+        const enriched = await enrichActivities(raw);
+
+        // frontend'de kendi kullanıcımın aktivitelerini filtrele (home sadece takip ettiklerimi göstermeli)
+        const filtered = enriched.filter(a => {
+          // a.userId bazen string/number olabilir
+          const aid = a?.userId ?? a?.UserId ?? null;
+          if (aid == null) return true;
+          try { return Number(aid) !== Number(userId); } catch { return true; }
+        });
+
+        setActivities(filtered);
+        // Her aktivite için tepki ve yorumları yükle (filtrelenmiş liste ile)
+        await loadActivityInteractions(filtered);
       } catch (err) {
-        console.error('Aktiviteler y�klenemedi:', err);
+        console.error('Aktiviteler yüklenemedi:', err);
       }
     };
     fetchActivities();
@@ -524,90 +541,86 @@ function Home() {
 
   // Aktiviteye tepki ver
   const handleActivityReaction = async (activity, reactionType) => {
-    if (!email) { alert('L�tfen giri� yap�n'); return; }
+    if (!email) { alert('Lütfen giriş yapın'); return; }
     
-    const activityKey = `${activity.activityType}_${activity.userId}_${activity.contentId || activity.mediaId}`;
-    
+    const payload = {
+      Email: email,
+      ActivityType: activity.activityType,
+      ActivityUserId: activity.userId,
+      ActivityContentId: String(activity.contentId || activity.mediaId),
+      ReactionType: reactionType
+    };
+
     try {
       const res = await fetch('http://localhost:5000/api/activities/react', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          Email: email,
-          ActivityType: activity.activityType,
-          ActivityUserId: activity.userId,
-          ActivityContentId: activity.contentId || activity.mediaId,
-          ReactionType: reactionType
-        })
+        body: JSON.stringify(payload)
       });
 
-      if (res.ok) {
-        // Tepkileri yeniden y�kle
-        const reactionsRes = await fetch(
-          `http://localhost:5000/api/activities/reactions/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
-        );
-        if (reactionsRes.ok) {
-          const data = await reactionsRes.json();
-          
-          // Kullan�c�n�n tepkisini de kontrol et
-          const userReactionRes = await fetch(
-            `http://localhost:5000/api/activities/user-reaction/${encodeURIComponent(email)}/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
-          );
-          if (userReactionRes.ok) {
-            const userReaction = await userReactionRes.json();
-            data.userReaction = userReaction;
-          }
+      const text = await res.text().catch(()=>null);
+      let json = null;
+      try { json = text ? JSON.parse(text) : null } catch { json = { raw: text } }
 
-          setActivityReactions(prev => ({ ...prev, [activityKey]: data }));
-        }
+      if (!res.ok) {
+        const msg = json?.mesaj || json?.message || text || `HTTP ${res.status}`;
+        throw new Error(msg);
       }
+
+      // sadece etkilenen aktivite için etkileşimleri yeniden çek
+      await loadActivityInteractions([activity]);
     } catch (err) {
       console.error('Tepki verilemedi:', err);
-      alert('Tepki eklenemedi');
+      alert('Tepki eklenemedi: ' + (err.message || err));
     }
   };
 
   // Aktiviteye yorum yap
   const handleActivityComment = async (activity) => {
-    if (!email) { alert('L�tfen giri� yap�n'); return; }
+    if (!email) { alert('Lütfen giriş yapın'); return; }
     
     const activityKey = `${activity.activityType}_${activity.userId}_${activity.contentId || activity.mediaId}`;
     const commentText = newComment[activityKey];
-    
-    if (!commentText || !commentText.trim()) {
-      alert('Lütfen bir yorum yazın');
-      return;
-    }
+    if (!commentText || !commentText.trim()) { alert('Lütfen bir yorum yazın'); return; }
+
+    const payload = {
+      Email: email,
+      ActivityType: activity.activityType,
+      ActivityUserId: activity.userId,
+      ActivityContentId: String(activity.contentId || activity.mediaId),
+      Comment: commentText
+    };
 
     try {
       const res = await fetch('http://localhost:5000/api/activities/comment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          Email: email,
-          ActivityType: activity.activityType,
-          ActivityUserId: activity.userId,
-          ActivityContentId: activity.contentId || activity.mediaId,
-          Comment: commentText
-        })
+        body: JSON.stringify(payload)
       });
 
-      if (res.ok) {
-        // Yorumlar� yeniden y�kle
-        const commentsRes = await fetch(
-          `http://localhost:5000/api/activities/comments/${activity.activityType}/${activity.userId}/${activity.contentId || activity.mediaId}`
-        );
-        if (commentsRes.ok) {
-          const data = await commentsRes.json();
-          setActivityComments(prev => ({ ...prev, [activityKey]: data.comments || [] }));
-          setNewComment(prev => ({ ...prev, [activityKey]: '' }));
-        }
+      const text = await res.text().catch(()=>null);
+      let json = null;
+      try { json = text ? JSON.parse(text) : null } catch { json = { raw: text } }
+
+      if (!res.ok) {
+        const msg = json?.mesaj || json?.message || text || `HTTP ${res.status}`;
+        throw new Error(msg);
       }
+
+      // yorum eklendikten sonra sadece ilgili aktivitenin yorumlarını tekrar yükle
+      await loadActivityInteractions([activity]);
+      setNewComment(prev => ({ ...prev, [activityKey]: '' }));
     } catch (err) {
-      console.error('Yorum yap�lamad�:', err);
-      alert('Yorum eklenemedi');
+      console.error('Yorum gönderme hatası:', err);
+      alert('Yorum gönderilemedi: ' + (err.message || err));
     }
   };
+
+  const sanitizeQuery = (q) => {
+    if (!q) return ''
+    // : ? & / \ gibi karakterleri boşlukla değiştiriyoruz; gerekiyorsa farklı kurallar uygulayın
+    return String(q).replace(/[:?&\/\\]/g, ' ').trim()
+  }
 
   return (
     <div className={styles.pageWrapper}>
@@ -624,12 +637,13 @@ function Home() {
           title="Popüler İçerikler"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
           </svg>
         </button>
         <div className={styles.profile} onClick={() => navigate('/profile')}>
           <div className={styles.avatar}>
-            {avatarBase64 ? <img src={`data:image/png;base64,${avatarBase64}`} alt="Profil" /> : <span style={{color:"white", fontWeight:"bold"}}>{displayName.charAt(0).toUpperCase()}</span>}
+            {/* artık avatarBase64 tam data url; prefix eklemeye gerek yok */}
+            {avatarBase64 ? <img src={avatarBase64} alt="Profil" /> : <span style={{color:"white", fontWeight:"bold"}}>{displayName.charAt(0).toUpperCase()}</span>}
           </div>
           <div className={styles.profileName}>{displayName}</div>
         </div>
@@ -738,7 +752,8 @@ function Home() {
                     const info = computeUserTitle(u)
                     title = info.title
                     initial = (u.KullaniciAdi || info.localPart || (u.Isim || u.Soyisim) || 'U').charAt(0).toUpperCase()
-                    suggestionImgSrc = u.ProfilResmiBase64 ? `data:image/png;base64,${extractBase64(u.ProfilResmiBase64)}` : null
+                    // doğrudan extractBase64 kullan
+                    suggestionImgSrc = u.ProfilResmiBase64 ? extractBase64(u.ProfilResmiBase64) : null
                   } else {
                     title = item.title || item.volumeInfo?.title || 'Öğe';
                     if (item.tur === 'film') suggestionImgSrc = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : svgPlaceholder('Film',40,60);
@@ -784,6 +799,10 @@ function Home() {
               {activities.map((activity, index) => {
                 const timeAgo = getTimeAgo(activity.createdAt);
                 
+                // activity'den gelebilecek profil resmi alanlarını kontrol et
+                const actorRaw = activity.userProfilResmiBase64 || activity.ProfilResmiBase64 || activity.userProfileImage || activity.userAvatar || activity.userProfile || activity.userProfilResmi || activity.userPicture || activity.userProfileBase64 || null;
+                const actorImgSrc = extractBase64(actorRaw);
+
                 return (
                   <div key={index} className={styles.activityCard}>
                     <div className={styles.activityHeader}>
@@ -793,7 +812,12 @@ function Home() {
                         style={{cursor: activity.userEmail ? 'pointer' : 'default'}}
                       >
                         <div className={styles.activityAvatar}>
-                          {activity.userName ? activity.userName.charAt(0).toUpperCase() : 'U'}
+                          {/* eğer img varsa göster, yoksa baş harf */}
+                          {actorImgSrc ? (
+                            <img src={actorImgSrc} alt={activity.userName || 'Kullanıcı'} style={{width:'100%', height:'100%', objectFit:'cover', borderRadius:'50%'}} />
+                          ) : (
+                            <span style={{color:'white', fontWeight:'bold'}}>{activity.userName ? activity.userName.charAt(0).toUpperCase() : 'U'}</span>
+                          )}
                         </div>
                         <div className={styles.activityUserInfo}>
                           <span className={styles.activityUserName}>
@@ -1179,7 +1203,7 @@ function Home() {
                 const info = computeUserTitle(u)
                 title = info.title
                 initial = (u.KullaniciAdi || info.localPart || (u.Isim || u.Soyisim) || 'U').charAt(0).toUpperCase()
-                image = u.ProfilResmiBase64 ? `data:image/png;base64,${extractBase64(u.ProfilResmiBase64)}` : null
+                image = u.ProfilResmiBase64 ? extractBase64(u.ProfilResmiBase64) : null
               } else if (item.tur === 'film') {
                 title = item.title || 'Film'
                 image = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : svgPlaceholder('Film',200,200)

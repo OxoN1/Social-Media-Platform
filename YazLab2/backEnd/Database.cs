@@ -29,22 +29,6 @@ public static class Database
                     DogumTarihi DATE,
                     ProfilResmi MEDIUMBLOB
                 );
-                CREATE TABLE IF NOT EXISTS Gonderi (
-                    Id INT PRIMARY KEY AUTO_INCREMENT,
-                    KullaniciId INT,
-                    Icerik TEXT NOT NULL,
-                    Tarih DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (KullaniciId) REFERENCES Kullanici(Id)
-                );
-                CREATE TABLE IF NOT EXISTS Yorum (
-                    Id INT PRIMARY KEY AUTO_INCREMENT,
-                    GonderiId INT,
-                    KullaniciId INT,
-                    Icerik TEXT NOT NULL,
-                    Tarih DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (GonderiId) REFERENCES Gonderi(Id),
-                    FOREIGN KEY (KullaniciId) REFERENCES Kullanici(Id)
-                );
                 CREATE TABLE IF NOT EXISTS Takip (
                     Id INT PRIMARY KEY AUTO_INCREMENT,
                     TakipEdenId INT,
