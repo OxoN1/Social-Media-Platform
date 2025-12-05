@@ -336,6 +336,36 @@
   transform: translateY(-1px);
 }
 
+/* Yeni: Yıl aralığı düzeni ve inputları */
+.yearRange {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.yearInput {
+  width: 200px;
+  padding: 10px;
+  background: #1e1e1e;
+  border: 1px solid #444;
+  border-radius: 6px;
+  color: white;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border 0.15s ease;
+  box-sizing: border-box;
+  -moz-appearance: textfield;
+}
+.yearInput:focus {
+  border-color: #667eea;
+}
+
+/* mobilde daha dar alanlara uyumlu olsun */
+@media (max-width: 480px) {
+  .advancedFilters { min-width: 260px; padding: 16px; }
+  .yearInput { width: 72px; font-size: 0.85rem; padding: 8px; }
+}
+
 /* --- FİLM IZGARASI --- */
 .filmGrid {
   display: flex;

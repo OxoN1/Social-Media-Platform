@@ -31,7 +31,9 @@ function Home() {
   // Gelişmiş Filtreler
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [filterGenre, setFilterGenre] = useState('');
-  const [filterYear, setFilterYear] = useState('');
+  // Yıl için aralık: from / to
+  const [filterYearFrom, setFilterYearFrom] = useState('');
+  const [filterYearTo, setFilterYearTo] = useState('');
   const [filterMinRating, setFilterMinRating] = useState('');
 
   const STORAGE_KEY = 'home_state_v1';
@@ -309,7 +311,9 @@ function Home() {
             page: page.toString()
           });
           if (filterGenre && genreMap[filterGenre]) filmParams.append('genre', genreMap[filterGenre]);
-          if (filterYear) filmParams.append('year', filterYear);
+          // artık aralık parametreleri gönderiliyor (backend uyumluysa kullanır)
+          if (filterYearFrom) filmParams.append('yearFrom', filterYearFrom);
+          if (filterYearTo) filmParams.append('yearTo', filterYearTo);
           if (filterMinRating) filmParams.append('minRating', filterMinRating);
           
           filmPromises.push(
@@ -701,15 +705,28 @@ function Home() {
                   </select>
                 </div>
                 <div className={styles.filterRow}>
-                  <label>Yıl:</label>
-                  <input 
-                    type="number" 
-                    placeholder="Örn: 2020" 
-                    value={filterYear} 
-                    onChange={(e) => setFilterYear(e.target.value)}
-                    min="1900"
-                    max="2025"
-                  />
+                  <label>Yıl (Aralık):</label>
+                  <div className={styles.yearRange}>
+                    <input 
+                      className={styles.yearInput}
+                      type="number" 
+                      placeholder="Başlangıç (örn: 2015)" 
+                      value={filterYearFrom} 
+                      onChange={(e) => setFilterYearFrom(e.target.value)}
+                      min="1900"
+                      max="2025"
+                    />
+                    <span style={{color:'#bbb'}}>—</span>
+                    <input 
+                      className={styles.yearInput}
+                      type="number" 
+                      placeholder="Bitiş (örn: 2020)" 
+                      value={filterYearTo} 
+                      onChange={(e) => setFilterYearTo(e.target.value)}
+                      min="1900"
+                      max="2025"
+                    />
+                  </div>
                 </div>
                 <div className={styles.filterRow}>
                   <label>Min. Puan:</label>
@@ -728,7 +745,8 @@ function Home() {
                     className={styles.filterClearBtn} 
                     onClick={() => {
                       setFilterGenre('');
-                      setFilterYear('');
+                      setFilterYearFrom('');
+                      setFilterYearTo('');
                       setFilterMinRating('');
                     }}
                   >
@@ -1035,7 +1053,7 @@ function Home() {
                                     type="text"
                                     placeholder="Bir yorum yazın..."
                                     value={newComment[activityKey] || ''}
-                                    onChange={(e) => setNewComment(prev => ({...prev, [activityKey]: e.target.value}))}
+                                    onChange={(e) => setNewComment(prev => ({...prev, [activityKey]: e.currentTarget.value}))}
                                     style={{
                                       flex:1,
                                       padding:'8px 12px',
@@ -1097,7 +1115,7 @@ function Home() {
                     </div>
                   </div>
                 );
-              })}
+              })} 
             </div>
           </div>
         )}
@@ -1146,30 +1164,34 @@ function Home() {
               });
             }
             
-            // Yıl filtresi
-            if (filterYear) {
-              const targetYear = parseInt(filterYear);
+            // Yıl filtresi - artık aralık destekli
+            if (filterYearFrom || filterYearTo) {
+              const from = filterYearFrom ? parseInt(filterYearFrom) : null;
+              const to = filterYearTo ? parseInt(filterYearTo) : null;
               filteredFilmler = filteredFilmler.filter(item => {
+                let year = null;
                 if (item.tur === 'film') {
                   if (!item.release_date) return false;
-                  const releaseYear = new Date(item.release_date).getFullYear();
-                  return releaseYear === targetYear;
+                  year = new Date(item.release_date).getFullYear();
                 } else if (item.tur === 'anime') {
                   if (!item.start_date) return false;
-                  const startYear = new Date(item.start_date).getFullYear();
-                  return startYear === targetYear;
+                  year = new Date(item.start_date).getFullYear();
                 } else if (item.tur === 'kitap') {
                   if (!item.volumeInfo?.publishedDate) return false;
                   try {
                     const pubDate = item.volumeInfo.publishedDate;
-                    // Sadece yıl olabilir (örn: "2020") veya tam tarih (örn: "2020-05-15")
-                    const year = parseInt(pubDate.split('-')[0]);
-                    return year === targetYear;
+                    year = parseInt(pubDate.split('-')[0]);
                   } catch {
                     return false;
                   }
+                } else {
+                  return false;
                 }
-                return false;
+
+                if (from !== null && to !== null) return year >= from && year <= to;
+                if (from !== null) return year >= from;
+                if (to !== null) return year <= to;
+                return true;
               });
             }
             
