@@ -1,0 +1,288 @@
+﻿# YazLab2
+
+A full-stack student project: an ASP.NET Core backend targeting `.NET 9` and a React + Vite frontend.
+
+---
+
+ENGLISH
+=======
+
+Project Overview
+----------------
+`YazLab2` is a learning/demo project that demonstrates a small social/discovery application where users can search movies, books and anime, view activities from followed users, react and comment on activities. The repository contains:
+
+- `YazLab2/` - ASP.NET Core Web API backend targeting `.NET 9`.
+- `FrontEnd/` - React single page application created with Vite.
+
+Key features
+------------
+- Search aggregated results (movies, books, anime, users).
+- Activity feed showing followed users' actions (reactions, ratings, comments).
+- User profiles with avatar support.
+- Client-side persistent home state (sessionStorage) and suggestion/autocomplete.
+- Advanced client-side filters (genre, year range, minimum rating).
+
+Tech stack
+----------
+- Backend: ASP.NET Core Web API (.NET 9)
+- Frontend: React + Vite
+- Package managers: dotnet, npm/yarn
+
+Prerequisites
+-------------
+- .NET 9 SDK installed and available on your PATH.
+- Node.js 16+ and npm or yarn.
+- (Optional) An API key or service configuration if the backend integrates with third-party APIs (TMDB, Google Books, Jikan, etc.). See backend configuration below.
+
+Local development
+-----------------
+Start backend API
+1. Open a terminal and run:
+
+```bash
+cd YazLab2
+dotnet restore
+dotnet run
+```
+
+This will start the ASP.NET Core API. The frontend expects API endpoints under `http://localhost:5000` by default (see code in `FrontEnd` that calls `http://localhost:5000/api/...`). If your backend runs on a different address or port, update the frontend fetch URLs or configure a proxy.
+
+Start frontend dev server
+1. Open a second terminal and run:
+
+```bash
+cd FrontEnd
+npm install
+npm run dev
+```
+
+Vite typically serves the app at `http://localhost:5173`. Visit that URL to use the frontend.
+
+Environment and configuration
+-----------------------------
+- Backend configuration lives in `YazLab2/appsettings.json` (and `appsettings.Development.json` if present). Configure database connection strings, third-party API keys or allowed CORS origins there.
+- Frontend has hardcoded fetch calls to `http://localhost:5000`. For production you should replace these with relative paths or a configurable base URL (e.g., using an `.env` file and `import.meta.env`).
+
+Common commands
+---------------
+- Backend run (dev): `dotnet run` inside `YazLab2` project folder.
+- Backend build: `dotnet build` or `dotnet publish -c Release -o publish`.
+- Frontend dev: `npm run dev` inside `FrontEnd`.
+- Frontend build (prod): `npm run build` which outputs to `FrontEnd/dist`.
+
+Production build & deployment
+-----------------------------
+1. Build frontend for production:
+
+```bash
+cd FrontEnd
+npm run build
+```
+
+Serve the generated `dist/` with a static server or copy files to your web host. You can serve the frontend from the backend by placing `dist/` files in a static files folder and configuring ASP.NET Core to use static files.
+
+2. Publish backend:
+
+```bash
+cd YazLab2
+dotnet publish -c Release -o publish
+```
+
+Deploy the `publish` folder to any host supporting .NET 9 (Linux, Windows, containers, Azure, etc.).
+
+CORS
+----
+If frontend and backend are hosted on different origins, enable/adjust CORS policy in backend startup to allow requests from the frontend origin.
+
+API overview (important endpoints used by frontend)
+---------------------------------------------------
+Note: these are inferred from frontend calls in `FrontEnd/src` and controllers in the backend. Adjust according to your actual controllers.
+
+- GET `/api/auth/profile?email={email}` - fetch user profile
+- GET `/api/auth/search?q={query}` - search users
+- GET `/api/movies/ara?sorgu={q}&page={p}&genre={id}&yearFrom={y1}&yearTo={y2}&minRating={r}` - search movies
+- GET `/api/movies/detay/{id}` - movie detail
+- GET `/api/movies/populer` - popular movies
+- GET `/api/books/search?query={q}&startIndex={n}&maxResults={m}` - books search
+- GET `/api/books/detail/{id}` - book detail
+- GET `/api/books/populer` - popular books
+- GET `/api/anime/search?query={q}` - anime search
+- GET `/api/anime/detail/{id}` - anime detail
+- GET `/api/anime/populer` - popular anime
+- GET `/api/activities/recent-activities/{userId}` - fetch recent activities
+- GET `/api/activities/reactions/{activityType}/{activityUserId}/{contentId}` - reaction summary
+- GET `/api/activities/comments/{activityType}/{activityUserId}/{contentId}` - comments for an activity
+- GET `/api/activities/user-reaction/{email}/{activityType}/{activityUserId}/{contentId}` - user's reaction
+- POST `/api/activities/react` - submit a reaction
+- POST `/api/activities/comment` - submit a comment
+
+Adjust the above if your controllers have different routes or parameters. Check `YazLab2/Controllers` for the exact routes.
+
+Frontend notes
+--------------
+- The frontend stores a short-lived home page state in `sessionStorage` key `home_state_v1` to preserve search & scroll position.
+- Avatars are expected as Base64 or full data-URLs; the client attempts to normalize both.
+- Search suggestions aggregate top results from movies, books, anime and users.
+- Advanced filters (genre, yearFrom/yearTo, minRating) are applied client-side and some are sent to the backend (if supported).
+
+Testing & linting
+-----------------
+- Frontend: run any configured tests or linters if present (`npm run test`, `npm run lint`). If not present, consider adding `eslint` + `prettier` and testing harness.
+- Backend: add unit/integration tests in an appropriate test project (xUnit/NUnit) and run with `dotnet test`.
+
+Contributing
+------------
+- Fork the repository and create a feature branch.
+- Open a pull request with a clear description of changes.
+- Keep commits small and focused. Add tests for new behavior where possible.
+
+Repository layout
+-----------------
+- `YazLab2/` - Backend project (ASP.NET Core, controllers, models, configuration)
+- `FrontEnd/` - React + Vite frontend (`src/` contains components like `Home`, `Profile`, etc.)
+- `README.md` - This file
+
+Troubleshooting
+---------------
+- Backend not reachable from frontend: ensure backend is running and that `http://localhost:5000` is reachable. Confirm CORS settings.
+- Port conflicts: change ports in `appsettings.json` or use `ASPNETCORE_URLS` environment variable.
+- Missing API keys: if backend uses external APIs (TMDB, Google Books, Jikan), add keys to `appsettings.json` or environment variables.
+
+License
+-------
+This project does not include a license by default. Add an appropriate `LICENSE` file (MIT, Apache-2.0, etc.) before publishing if you want to specify reuse terms.
+
+Contact
+-------
+If you have questions about this project, open an issue or a pull request on the repository.
+
+---
+
+TÜRKÇE
+======
+
+Proje Özeti
+-----------
+`YazLab2`, öğrenciler için hazırlanmış bir öğrenme/demo uygulamasıdır. Kullanıcıların film, kitap ve anime araması yapabildiği, takip ettiklerinin aktivitelerini görebildiği, aktivitelere tepki ve yorum ekleyebildiği bir sosyal/keşif uygulaması örneğidir. Depo içeriği:
+
+- `YazLab2/` - `.NET 9` hedefleyen ASP.NET Core Web API.
+- `FrontEnd/` - Vite ile oluşturulmuş React tabanlı tek sayfa uygulaması.
+
+Özellikler
+----------
+- Filmler, kitaplar ve animeler için toplu arama ve öneriler.
+- Takip edilen kullanıcıların aktiviteler akışı (tepki, puanlama, yorum).
+- Profil ve avatar desteği.
+- Client tarafı durum saklama (sessionStorage) ve otomatik tamamlama.
+- Gelişmiş filtreler: tür, yıl aralığı, minimum puan.
+
+Teknolojiler
+------------
+- Backend: ASP.NET Core Web API (.NET 9)
+- Frontend: React + Vite
+- Paket yöneticileri: dotnet, npm/yarn
+
+Önkoşullar
+----------
+- Bilgisayarınızda .NET 9 SDK kurulu ve `PATH` üzerinde olmalı.
+- Node.js 16+ ve npm veya yarn yüklü olmalı.
+- (Opsiyonel) Eğer backend üçüncü parti servislere bağlanıyorsa (TMDB, Google Books, Jikan vb.) gerekli API anahtarlarını sağlayın.
+
+Yerelde çalıştırma
+------------------
+Backend'i başlatma:
+
+```bash
+cd YazLab2
+dotnet restore
+dotnet run
+```
+
+Frontend geliştirme sunucusu:
+
+```bash
+cd FrontEnd
+npm install
+npm run dev
+```
+
+Vite genellikle `http://localhost:5173` üzerinde çalışır. Frontend, backend'e `http://localhost:5000` adresinden istek gönderecek şekilde yazılmıştır; backend farklı port/host üzerinde çalışıyorsa frontend çağrılarını güncelleyin.
+
+Yapılandırma
+-----------
+- Backend ayarları `YazLab2/appsettings.json` içinde. Veritabanı bağlantıları, üçüncü parti API anahtarları ve CORS izinleri burada konumlanabilir.
+- Frontend içindeki fetch çağrıları varsayılan olarak `http://localhost:5000` hedeflemektedir. Üretimde bu adresleri çevresel değişkenlerle ya da proxy ile değiştirmelisiniz.
+
+Yayına alma (production)
+------------------------
+1. Frontend üretim derleme:
+
+```bash
+cd FrontEnd
+npm run build
+```
+
+2. Backend yayınlama:
+
+```bash
+cd YazLab2
+dotnet publish -c Release -o publish
+```
+
+`dist/` (frontend) içeriklerini statik bir sunucuda barındırabilir veya ASP.NET Core uygulamanızın statik dosya dizinine koyabilirsiniz. `publish` içeriğini .NET 9 destekleyen bir sunucuya dağıtın.
+
+CORS
+----
+Frontend ve backend farklı origin'lerde ise backend tarafında CORS yapılandırmasını düzenleyin.
+
+Kullanılan API uç noktaları
+--------------------------
+Frontend kodu ve backend controller yapılarına göre temel uç noktalar (uygulamaya göre değişebilir):
+- GET `/api/auth/profile?email={email}` - profil bilgisi
+- GET `/api/auth/search?q={q}` - kullanıcı araması
+- GET `/api/movies/ara?sorgu={q}&page={p}&genre={id}&yearFrom={y1}&yearTo={y2}&minRating={r}`
+- GET `/api/movies/detay/{id}`
+- GET `/api/movies/populer`
+- GET `/api/books/search?query={q}&startIndex={n}&maxResults={m}`
+- GET `/api/books/detail/{id}`
+- GET `/api/books/populer`
+- GET `/api/anime/search?query={q}`
+- GET `/api/anime/detail/{id}`
+- GET `/api/anime/populer`
+- GET `/api/activities/recent-activities/{userId}`
+- GET `/api/activities/reactions/{activityType}/{activityUserId}/{contentId}`
+- GET `/api/activities/comments/{activityType}/{activityUserId}/{contentId}`
+- GET `/api/activities/user-reaction/{email}/{activityType}/{activityUserId}/{contentId}`
+- POST `/api/activities/react`
+- POST `/api/activities/comment`
+
+Frontend notları
+----------------
+- `sessionStorage` anahtarı: `home_state_v1` — arama, filtre ve kaydırma pozisyonu saklanır.
+- Avatar verisi Base64 veya tam data-URL olarak gelebilir; frontend bu durumları normalize etmeye çalışır.
+- Arama önerileri film, kitap, anime ve kullanıcıların kısa listesini birleştirir.
+
+Katkıda bulunma
+---------------
+- Depoyu fork'layın, yeni bir branch açın, değişikliklerinizi ekleyin ve pull request oluşturun.
+- Küçük, açıklayıcı commit'ler yazın. Yeni davranışlar için test ekleyin.
+
+Dizin Yapısı
+-----------
+- `YazLab2/` - Backend projesi
+- `FrontEnd/` - Frontend uygulaması
+
+Sorun Giderme
+-------------
+- Frontend backend'e bağlanamıyorsa backend'in çalıştığını ve `http://localhost:5000` adresinin erişilebilir olduğunu doğrulayın. CORS ayarlarını kontrol edin.
+- Port çakışmaları için `appsettings.json` veya `ASPNETCORE_URLS` ortam değişkenlerini kullanın.
+- Eksik API anahtarları varsa backend loglarında hata görebilirsiniz; gerekli anahtarları `appsettings.json` veya ortam değişkenleri ile sağlayın.
+
+Lisans
+------
+Bu proje varsayılan olarak lisans içermez. Repoyu paylaşmadan önce uygun bir `LICENSE` dosyası (ör. MIT, Apache-2.0) eklemeyi düşünün.
+
+İletişim
+-------
+Sorularınız veya katkılarınız için repo üzerinde issue açabilirsiniz.
+
